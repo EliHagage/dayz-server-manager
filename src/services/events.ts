@@ -111,7 +111,7 @@ export class Events extends IStatefulService {
                             message: 'Executing planned Restart!',
                         },
                     );
-                    await this.monitor.killServer();
+                    if (await this.monitor.killServer() === false) throw new Error('Scheduled shutdown failed');
                 });
                 break;
             }
@@ -126,15 +126,15 @@ export class Events extends IStatefulService {
                 break;
             }
             case 'kickAll': {
-                this.checkStartedAndRun(event, () => void this.rcon.kickAll());
+                this.checkStartedAndRun(event, () => this.rcon.kickAll());
                 break;
             }
             case 'lock': {
-                this.checkStartedAndRun(event, () => void this.rcon.lock());
+                this.checkStartedAndRun(event, () => this.rcon.lock());
                 break;
             }
             case 'unlock': {
-                this.checkStartedAndRun(event, () => void this.rcon.unlock());
+                this.checkStartedAndRun(event, () => this.rcon.unlock());
                 break;
             }
             case 'backup': {
