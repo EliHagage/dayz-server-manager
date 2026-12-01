@@ -87,7 +87,11 @@ export class DiscordMessageHandler extends IService {
                 return;
             }
             try {
-                const val = templateParams[i].parse ? templateParams[i].parse(args[i]) : args[i];
+                // The global command takes one free-text message, not one word.
+                const raw = command === 'global' && templateParams[i].name === 'message'
+                    ? args.slice(i).join(' ')
+                    : args[i];
+                const val = templateParams[i].parse ? templateParams[i].parse(raw) : raw;
                 req[templateParams[i].location || 'body'][templateParams[i].name] = val;
             } catch {
                 await message.reply(`Could not parse param: '${templateParams[i].name}'. Usage: ${this.formatCommandUsage(command, handler)}`);
