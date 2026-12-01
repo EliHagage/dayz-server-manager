@@ -138,6 +138,18 @@ describe('Test Discord Message handler', () => {
         expect(interfaceService.execute.called).to.be.true;
     });
 
+    it('handleMessage-global preserves multiple words', async () => {
+        interfaceService.commandMap.set('global', {
+            disableDiscord: false,
+            params: [{ name: 'message' }],
+        } as any);
+        const handler = injector.resolve(DiscordMessageHandler);
+        const message = new TestMessage();
+        message.content = '!global Sample global message';
+        await handler.handleCommandMessage(message as any);
+        expect(interfaceService.execute.firstCall.args[0].body.message).to.equal('Sample global message');
+    });
+
     it('handleMessage-help', async () => {
         const handler = injector.resolve(DiscordMessageHandler);
         
