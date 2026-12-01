@@ -462,106 +462,87 @@ export class MapComponent implements OnInit, OnDestroy {
         };
     }
 
-    protected updatePlayers(players: IngameReportEntry[]): void {
-        const layer = this.layers.get('playerLayer')!;
+    private trackingSearch?: string;
 
-        // remove absent
-        layer.markers
-            .filter((x) => !players.find((player) => `${player.id}` === x.id))
-            .forEach((x) => {
-                layer.layer.removeLayer(x.marker);
+    private syncTrackingLayer(layer: LayerContainer, entries: IngameReportEntry[], iconClass: string, color: string, player: boolean): void {
+        // Keep one live marker per entity and update its position instead of
+        // accumulating a new marker every time the server sends a report.
+        const incoming = new Map<string, { entry: IngameReportEntry; position: LatLng }>();
+        for (const entry of entries) {
+            if (!entry || entry.id == null || typeof entry.position !== 'string') continue;
+            const coordinates = entry.position.trim().split(/\s+/).map(Number);
+            if (coordinates.length !== 3 || !coordinates.every(Number.isFinite)) continue;
+            incoming.set(String(entry.id), {
+                entry,
+                position: this.unproject([coordinates[0], this.info!.worldSize - coordinates[2]]),
             });
+        }
 
-        for (const x of players) {
+        const existing = new Map<string, MarkerWithId>();
+        for (const item of layer.markers) {
+            if (!incoming.has(item.id) || existing.has(item.id)) {
+                layer.layer.removeLayer(item.marker);
+            } else {
+                existing.set(item.id, item);
+            }
+        }
 
-            const pos = x.position.split(' ').map((coord) => Number(coord));
-            const t = tooltip(
-                {
-                    permanent: true,
-                    direction: 'bottom',
-                },
-            ).setContent(x.name);
-
-            const m = marker(
-                this.unproject([pos[0], this.info!.worldSize - pos[2]]),
-                {
+        const updated: MarkerWithId[] = [];
+        for (const [id, report] of incoming) {
+            const label = document.createElement('span');
+            // Names may originate from players; never interpret them as HTML.
+            label.textContent = String(player ? report.entry.name : report.entry.type);
+            let item = existing.get(id);
+            if (item) {
+                item.marker.setLatLng(report.position);
+                item.toolTip?.setContent(label);
+                item.data = report.entry;
+            } else {
+                const t = tooltip({ permanent: true, direction: 'bottom' }).setContent(label);
+                const m = marker(report.position, {
                     icon: divIcon({
-                        html: `<i class="fa fa-user fa-lg" style="color: lime"></i>`,
+                        html: `<i class="${iconClass}" style="color: ${color}"></i>`,
                         iconSize: [50, 50],
                         className: 'locationIcon',
                     }),
-                },
-            ).bindTooltip(t);
-
-            layer.markers.push({
-                marker: m,
-                toolTip: t,
-                id: String(x.id),
-                data: x,
-            });
-
-            layer.layer.addLayer(m);
+                }).bindTooltip(t);
+                item = { marker: m, toolTip: t, id, data: report.entry };
+            }
+            updated.push(item);
+            const query = this.trackingSearch;
+            const visible = !query
+                || !!report.entry.name?.toLowerCase().includes(query)
+                || !!report.entry.type?.toLowerCase().includes(query);
+            if (visible && !layer.layer.hasLayer(item.marker)) layer.layer.addLayer(item.marker);
+            if (!visible && layer.layer.hasLayer(item.marker)) layer.layer.removeLayer(item.marker);
         }
+        layer.markers = updated;
+    }
+
+    protected updatePlayers(players: IngameReportEntry[]): void {
+        if (!this.map || !this.info || !Array.isArray(players)) return;
+        this.syncTrackingLayer(this.layers.get('playerLayer')!, players, 'fa fa-user fa-lg', 'lime', true);
     }
 
     protected updateVehicles(vehicles: IngameReportEntry[]): void {
-        const layerGround = this.layers.get('vehicleLayer')!;
-        const layerAir = this.layers.get('airLayer')!;
-        const layerSea = this.layers.get('boatLayer')!;
-
-        // remove absent
-        for (const layer of [layerGround, layerAir, layerSea]) {
-            layer.markers
-                .filter((x) => !vehicles.find((vehicle) => `${vehicle.id}` === x.id))
-                .forEach((x) => {
-                    layer.layer.removeLayer(x.marker);
-                });
+        if (!this.map || !this.info || !Array.isArray(vehicles)) return;
+        // Deduplicate across categories as well as within each category.
+        const unique = new Map<string, IngameReportEntry>();
+        for (const entry of vehicles) {
+            if (entry && entry.id != null) unique.set(String(entry.id), entry);
         }
-
-        for (const x of vehicles) {
-
-            const pos = x.position.split(' ').map((coord) => Number(coord));
-            const t = tooltip(
-                {
-                    permanent: true,
-                    direction: 'bottom',
-                },
-            ).setContent(x.type);
-
-            let layer: LayerContainer = layerGround;
-            let iconClass: string = 'fa fa-car fa-lg';
-
-            if (x.category === 'AIR') {
-                layer = layerAir;
-                iconClass = 'fa fa-helicopter fa-lg';
-            } else if (x.category === 'SEA') {
-                layer = layerSea;
-                iconClass = 'fa fa-ship fa-lg';
-            }
-
-            const m = marker(
-                this.unproject([pos[0], this.info!.worldSize - pos[2]]),
-                {
-                    icon: divIcon({
-                        html: `<i class="${iconClass}" style="color: yellow"></i>`,
-                        iconSize: [50, 50],
-                        className: 'locationIcon',
-                    }),
-                },
-            ).bindTooltip(t);
-
-            layer.markers.push({
-                marker: m,
-                toolTip: t,
-                id: String(x.id),
-                data: x,
-            });
-            layer.layer.addLayer(m);
-        }
+        const entries = Array.from(unique.values());
+        this.syncTrackingLayer(this.layers.get('vehicleLayer')!,
+            entries.filter((x) => x.category !== 'AIR' && x.category !== 'SEA'), 'fa fa-car fa-lg', 'yellow', false);
+        this.syncTrackingLayer(this.layers.get('airLayer')!,
+            entries.filter((x) => x.category === 'AIR'), 'fa fa-helicopter fa-lg', 'yellow', false);
+        this.syncTrackingLayer(this.layers.get('boatLayer')!,
+            entries.filter((x) => x.category === 'SEA'), 'fa fa-ship fa-lg', 'yellow', false);
     }
 
     public search(value?: string) {
-        value = value?.toLowerCase();
+        value = value?.toLowerCase().trim();
+        this.trackingSearch = value;
         const layerGroups = [
             this.layers.get('vehicleLayer')!,
             this.layers.get('airLayer')!,
