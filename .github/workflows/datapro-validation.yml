@@ -1,8 +1,8 @@
-name: DataPro validation
+name: R5.1 PayPal beta build and publish
 on:
   push:
     branches:
-      - 'datapro/**'
+      - 'maintenance/r5-paypal'
   workflow_dispatch:
 concurrency:
   group: datapro-validation-${{ github.ref }}
@@ -55,3 +55,101 @@ jobs:
             server-manager-windows-candidate.zip
             server-manager-windows-candidate.zip.sha256
           if-no-files-found: error
+
+  smoke:
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-candidate
+          path: candidate
+      - name: Verify exact candidate and extract
+        shell: pwsh
+        run: |
+          $zip = Join-Path $PWD 'candidate/server-manager-windows-candidate.zip'
+          $checksum = Join-Path $PWD 'candidate/server-manager-windows-candidate.zip.sha256'
+          $expected = ((Get-Content $checksum -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'SHA256 mismatch' }
+          Expand-Archive $zip -DestinationPath packaged
+          $exe = Get-ChildItem packaged -Recurse -File -Filter dayz-server-manager.exe
+          if (@($exe).Count -ne 1) { throw 'Expected exactly one manager executable' }
+          "DZSM_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+          Write-Host 'Candidate ZIP checksum and executable layout verified'
+      - name: Run clean executable smoke tests
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'dzsm-smoke'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          function Run-Manager([string]$name, [string[]]$arguments) {
+            $options = @{
+              FilePath = $env:DZSM_EXE
+              WorkingDirectory = $root
+              PassThru = $true
+              RedirectStandardOutput = (Join-Path $root "$name.stdout.txt")
+              RedirectStandardError = (Join-Path $root "$name.stderr.txt")
+            }
+            if ($arguments.Count) { $options.ArgumentList = $arguments }
+            $p = Start-Process @options
+            if (!$p.WaitForExit(30000)) {
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              throw "$name timed out"
+            }
+            if ($p.ExitCode -ne 0) {
+              Get-Content (Join-Path $root "$name.stderr.txt") | Write-Host
+              throw "$name exited with code $($p.ExitCode)"
+            }
+          }
+          Run-Manager 'help' @('--help')
+          if (!(Select-String -Path (Join-Path $root 'help.stdout.txt') -SimpleMatch '--start-locked' -Quiet)) { throw 'Help output missing' }
+          if (Test-Path (Join-Path $root 'server-manager.json')) { throw 'Help unexpectedly created config' }
+          Run-Manager 'first-start' @('--skip-init', '--start-locked', '--skip-events')
+          $config = Join-Path $root 'server-manager.json'
+          if (!(Test-Path $config)) { throw 'Initial configuration missing' }
+          if ((Get-Item $config).Length -lt 100) { throw 'Configuration unexpectedly small' }
+          if (Get-ChildItem $root -Filter 'manager-*-dump-*.log') { throw 'Manager exception dump detected' }
+          Write-Host 'PASS: packaged executable launches, help works, initial configuration generated'
+          Remove-Item $root -Recurse -Force
+
+  publish:
+    needs: [windows, smoke]
+    if: github.ref == 'refs/heads/maintenance/r5-paypal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: EliHagage/dayz-server-manager
+      TAG: datapro-r5.1-beta
+      SOURCE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-candidate
+          path: candidate
+      - name: Verify checksum and publish R5.1 beta
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd candidate
+          sha256sum --check server-manager-windows-candidate.zip.sha256
+          if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to replace existing assets.'
+            exit 1
+          fi
+          cat > release-notes.md <<'EOF'
+          ## DataPro R5.1 — PayPal support update (Windows x64 beta)
+
+          Based on the tested R5 beta source. Adds voluntary personal PayPal.Me support buttons to the header, footer, login and error pages. No R6 watcher, map or game compatibility changes are included. Original R5 remains available for rollback.
+
+          Support link: https://www.paypal.me/LionOfIsrael880
+
+          Build, backend tests, package checksum and clean Windows executable smoke tests must pass before this beta is published. Live DayZ and browser acceptance are still outstanding. Node.js 16 is end-of-life; do not expose the manager directly to the internet. The executable is unsigned. Back up your configuration and game data and test in a separate directory before replacing an existing installation.
+
+          See RELEASE-CANDIDATE.md for existing R5 limitations and installation guidance.
+          EOF
+          printf '\nBuild and smoke test: https://github.com/%s/actions/runs/%s\n' "$GH_REPO" "$GITHUB_RUN_ID" >> release-notes.md
+          gh release create "$TAG" server-manager-windows-candidate.zip server-manager-windows-candidate.zip.sha256 --repo "$GH_REPO" --target "$SOURCE_SHA" --title "DataPro DayZ Server Manager R5.1 (PayPal Beta)" --notes-file release-notes.md --prerelease
