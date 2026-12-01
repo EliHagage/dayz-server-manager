@@ -6,7 +6,7 @@ class DayZServerManagerContainer
 	
     static void registerVehicle(EntityAI vehicle)
 	{
-		if (vehicle)
+		if (m_vehicles && vehicle && m_vehicles.Find(vehicle) == -1)
 		{
 			#ifdef DZSM_DEBUG_CONTAINER
 			Print("DZSM ~ Registered: " + vehicle.GetType());
@@ -41,6 +41,15 @@ class DayZServerManagerContainer
     static void GetVehicles(out array<EntityAI> vehicles)
 	{
 		vehicles = new array<EntityAI>;
-		vehicles.InsertAll(m_vehicles);
+		if (!m_vehicles)
+            return;
+
+        // Remove stale weak references before building the report snapshot.
+        for (int i = m_vehicles.Count() - 1; i >= 0; i--)
+        {
+            if (!m_vehicles.Get(i))
+                m_vehicles.Remove(i);
+        }
+        vehicles.InsertAll(m_vehicles);
 	}
 }
