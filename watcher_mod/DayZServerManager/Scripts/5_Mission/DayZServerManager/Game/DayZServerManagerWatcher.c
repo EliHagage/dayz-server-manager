@@ -363,6 +363,11 @@ class DZSMWeaponDumpEntry : DZSMBaseDumpEntry
 				return;
 			
 			RecoilBase recoil = ent.SpawnRecoilObject();
+			if (!recoil)
+			{
+				GetGame().ObjectDelete(ent);
+				return;
+			}
 
 			recoilMouseOffsetRangeMin = recoil.m_MouseOffsetRangeMin;
 			recoilMouseOffsetRangeMax = recoil.m_MouseOffsetRangeMax;
@@ -1057,6 +1062,8 @@ class DayZServerManagerWatcher
 			for (i = 0; i < players.Count(); i++)
 			{
 				Man player = players.Get(i);
+				if (!player || !player.GetIdentity())
+					continue;
 				
 				ref ServerManagerEntry playerEntry = new ServerManagerEntry();
 				
