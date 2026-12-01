@@ -2,7 +2,9 @@ name: DataPro validation
 on:
   push:
     branches:
+      - master
       - 'datapro/**'
+      - 'integration/**'
   workflow_dispatch:
 concurrency:
   group: datapro-validation-${{ github.ref }}
@@ -36,6 +38,13 @@ jobs:
         uses: arma-actions/mikero-tools@latest
       - name: Build application
         run: npm run build
+      - name: Verify compiled PayPal support URL
+        shell: pwsh
+        run: |
+          $expected = 'https://www.paypal.com/paypalme/LionOfIsrael880?country.x=CA&locale.x=en_US'
+          $js = Get-ChildItem dist/ui -Recurse -File -Filter '*.js'
+          if (!($js | Select-String -SimpleMatch $expected -Quiet)) { throw 'Correct PayPal URL missing from compiled UI' }
+          Write-Host 'PASS: exact personal PayPal link found in compiled web UI'
       - name: Package Windows executable
         run: npm run pack:windows
       - name: Verify package and archive candidate
@@ -55,3 +64,60 @@ jobs:
             server-manager-windows-candidate.zip
             server-manager-windows-candidate.zip.sha256
           if-no-files-found: error
+
+  smoke:
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-candidate
+          path: candidate
+      - name: Verify exact candidate and extract
+        shell: pwsh
+        run: |
+          $zip = Join-Path $PWD 'candidate/server-manager-windows-candidate.zip'
+          $checksum = Join-Path $PWD 'candidate/server-manager-windows-candidate.zip.sha256'
+          $expected = ((Get-Content $checksum -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'SHA256 mismatch' }
+          Expand-Archive $zip -DestinationPath packaged
+          $exe = Get-ChildItem packaged -Recurse -File -Filter dayz-server-manager.exe
+          if (@($exe).Count -ne 1) { throw 'Expected exactly one manager executable' }
+          "DZSM_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+          Write-Host 'Candidate ZIP checksum and executable layout verified'
+      - name: Run clean executable smoke tests
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'dzsm-smoke'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          function Run-Manager([string]$name, [string[]]$arguments) {
+            $options = @{
+              FilePath = $env:DZSM_EXE
+              WorkingDirectory = $root
+              PassThru = $true
+              RedirectStandardOutput = (Join-Path $root "$name.stdout.txt")
+              RedirectStandardError = (Join-Path $root "$name.stderr.txt")
+            }
+            if ($arguments.Count) { $options.ArgumentList = $arguments }
+            $p = Start-Process @options
+            if (!$p.WaitForExit(30000)) {
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              throw "$name timed out"
+            }
+            if ($p.ExitCode -ne 0) {
+              Get-Content (Join-Path $root "$name.stderr.txt") | Write-Host
+              throw "$name exited with code $($p.ExitCode)"
+            }
+          }
+          Run-Manager 'help' @('--help')
+          if (!(Select-String -Path (Join-Path $root 'help.stdout.txt') -SimpleMatch '--start-locked' -Quiet)) { throw 'Help output missing' }
+          if (Test-Path (Join-Path $root 'server-manager.json')) { throw 'Help unexpectedly created config' }
+          Run-Manager 'first-start' @('--skip-init', '--start-locked', '--skip-events')
+          $config = Join-Path $root 'server-manager.json'
+          if (!(Test-Path $config)) { throw 'Initial configuration missing' }
+          if ((Get-Item $config).Length -lt 100) { throw 'Configuration unexpectedly small' }
+          if (Get-ChildItem $root -Filter 'manager-*-dump-*.log') { throw 'Manager exception dump detected' }
+          Write-Host 'PASS: packaged executable launches, help works, initial configuration generated'
+          Remove-Item $root -Recurse -Force
