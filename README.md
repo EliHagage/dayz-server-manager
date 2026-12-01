@@ -10,9 +10,11 @@ Free, open-source server installation, monitoring and administration software fo
 
 DataPro is an independently maintained fork of [DayZ Server Manager by mr-guard and contributors](https://github.com/mr-guard/dayz-server-manager). It is not an official Bohemia Interactive or Valve product.
 
-## Download — R5 Public Beta
+## Download — Windows Public Beta
 
-**[Download for Windows x64 (ZIP, approximately 30.5 MB)](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip)**
+**[Download the newest available DataPro beta from Releases](https://github.com/EliHagage/dayz-server-manager/releases)**
+
+R5.1 adds personal PayPal support buttons and will appear on the Releases page after its build and executable checks pass. The original [R5 Windows ZIP](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip) remains available for rollback.
 
 [Release notes and all downloads](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta) · [SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip.sha256) · [Beta feedback](https://github.com/EliHagage/dayz-server-manager/pull/1) · [Bug tracker and fix status](BUG_TRACKER.md)
 
