@@ -58,7 +58,11 @@ export class TypesFileWrapper extends FileWrapperBase {
     public override async parse(content: string): Promise<void> {
         await super.parse(content);
 
-        this.content.types.type = this.content.types.type.map((type) => {
+        if (!this.content || !Object.prototype.hasOwnProperty.call(this.content, 'types')) {
+            throw new Error(`Invalid types XML: ${this.file}`);
+        }
+        if (this.content.types === '' as any) this.content.types = { type: [] } as any;
+        this.content.types.type = (this.content.types.type ?? []).map((type) => {
             type.nominal = type.nominal ?? ['0'];
             type.restock = type.restock ?? ['1800'];
             type.min = type.min ?? ['0'];
