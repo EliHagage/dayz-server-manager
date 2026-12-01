@@ -177,7 +177,9 @@ export class Monitor extends IStatefulService {
             if (needsRestart) {
                 this.log.log(LogLevel.IMPORTANT, 'Server not found. Starting...');
                 this.internalServerState = ServerState.STARTING;
-                await this.serverStarter.startServer(this.initialStart);
+                if (!await this.serverStarter.startServer(this.initialStart)) {
+                    throw new Error('Server process failed to start');
+                }
                 this.log.log(LogLevel.IMPORTANT, 'Server start initiated...');
                 this.lastServerUsages = [];
                 this.initialStart = false;
@@ -189,6 +191,8 @@ export class Monitor extends IStatefulService {
             }
         } catch (e) {
             this.log.log(LogLevel.ERROR, 'Error during server monitor loop', e);
+            // Do not hammer SteamCMD or repeatedly rewrite locked files.
+            this.skipLoop(30000);
         }
     }
 
