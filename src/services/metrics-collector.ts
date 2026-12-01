@@ -13,6 +13,7 @@ import { Metrics } from './metrics';
 export class MetricsCollector extends IStatefulService {
 
     public initialTimeout = 1000;
+    private collecting = false;
 
     public constructor(
         loggerFactory: LoggerFactory,
@@ -45,14 +46,21 @@ export class MetricsCollector extends IStatefulService {
 
     private async tick(): Promise<void> {
 
-        this.log.log(LogLevel.DEBUG, 'Tick');
-
-        await this.pushMetric(MetricTypeEnum.PLAYERS, () => this.rcon.getPlayers());
-
-        await this.pushMetric(MetricTypeEnum.SYSTEM, () => this.systemReporter.getSystemReport());
-
-        if (this.manager.config.metricMaxAge && this.manager.config.metricMaxAge > 0) {
-            this.metrics.deleteMetrics(this.manager.config.metricMaxAge);
+        if (this.collecting) return;
+        this.collecting = true;
+        try {
+            this.log.log(LogLevel.DEBUG, 'Tick');
+            await Promise.all([
+                this.pushMetric(MetricTypeEnum.PLAYERS, () => this.rcon.getPlayers()),
+                this.pushMetric(MetricTypeEnum.SYSTEM, () => this.systemReporter.getSystemReport()),
+            ]);
+            if (this.manager.config.metricMaxAge && this.manager.config.metricMaxAge > 0) {
+                this.metrics.deleteMetrics(this.manager.config.metricMaxAge);
+            }
+        } catch (e) {
+            this.log.log(LogLevel.WARN, 'Metric collection failed', e);
+        } finally {
+            this.collecting = false;
         }
 
     }
