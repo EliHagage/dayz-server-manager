@@ -61,7 +61,7 @@ export class TypesFileWrapper extends FileWrapperBase {
         if (!this.content || !Object.prototype.hasOwnProperty.call(this.content, 'types')) {
             throw new Error(`Invalid types XML: ${this.file}`);
         }
-        if (this.content.types === '' as any) this.content.types = { type: [] } as any;
+        if ((this.content.types as unknown) === '') this.content.types = { type: [] } as any;
         this.content.types.type = (this.content.types.type ?? []).map((type) => {
             type.nominal = type.nominal ?? ['0'];
             type.restock = type.restock ?? ['1800'];
