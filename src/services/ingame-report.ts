@@ -26,6 +26,7 @@ export class IngameReport extends IStatefulService {
     public intervalTimeout: number = 1000;
     public readTimeout: number = 1000;
     private lastTickTimestamp: number = 0;
+    private scanning = false;
     private tickFilePath: string;
 
     public constructor(
@@ -67,9 +68,10 @@ export class IngameReport extends IStatefulService {
     }
 
     private async scanTick(): Promise<void> {
-        if (this.manager.config.ingameReportViaRest) {
+        if (this.manager.config.ingameReportViaRest || this.scanning) {
             return;
         }
+        this.scanning = true;
         try {
             if (this.fs.existsSync(this.tickFilePath)) {
                 const stat = this.fs.statSync(this.tickFilePath);
@@ -77,13 +79,13 @@ export class IngameReport extends IStatefulService {
 
                 // eslint-disable-next-line no-negated-condition
                 if (modified !== this.lastTickTimestamp) {
-                    this.lastTickTimestamp = modified;
                     await new Promise((r) => setTimeout(r, this.readTimeout));
 
                     const content = `${this.fs.readFileSync(this.tickFilePath)}`;
                     const parsed = JSON.parse(content);
 
                     await this.processIngameReport(parsed);
+                    this.lastTickTimestamp = modified;
                 } else {
                     this.log.log(LogLevel.DEBUG, `Ingame report file not modified`);
                 }
@@ -92,6 +94,8 @@ export class IngameReport extends IStatefulService {
             }
         } catch (e) {
             this.log.log(LogLevel.ERROR, `Error trying to scan for ingame report file`, e);
+        } finally {
+            this.scanning = false;
         }
     }
 
@@ -100,7 +104,7 @@ export class IngameReport extends IStatefulService {
 
         this.log.log(LogLevel.INFO, `Server sent ingame report: ${report?.players?.length ?? 0} players, ${report?.vehicles?.length ?? 0} vehicles`);
 
-        void this.metrics.pushMetricValue(
+        await this.metrics.pushMetricValue(
             MetricTypeEnum.INGAME_PLAYERS,
             {
                 timestamp,
@@ -108,7 +112,7 @@ export class IngameReport extends IStatefulService {
             },
         );
 
-        void this.metrics.pushMetricValue(
+        await this.metrics.pushMetricValue(
             MetricTypeEnum.INGAME_VEHICLES,
             {
                 timestamp,
@@ -133,7 +137,7 @@ export class IngameReport extends IStatefulService {
             if (this.fs.existsSync(serverModPath)) {
                 if (!this.paths.removeLink(serverModPath)) {
                     this.log.log(LogLevel.ERROR, `Could not remove mod ${mod} before copying new files`);
-                    return;
+                    throw new Error(`Cannot safely update internal mod ${mod}`);
                 }
             }
         }
@@ -154,7 +158,7 @@ export class IngameReport extends IStatefulService {
                 this.manager.getModIdList().includes(this.EXPANSION_VEHICLES_MOD_ID)
                 || this.manager.getModIdList().includes(this.EXPANSION_BUNDLE_MOD_ID)
             )
-            && this.manager.config.ingameReportExpansionCompat !== false
+            && this.manager.config.ingameReportExpansionCompat === true
         ) {
             mods.push(this.MOD_NAME_EXPANSION);
         }

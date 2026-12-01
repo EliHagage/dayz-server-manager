@@ -32,6 +32,7 @@ export class Events extends IStatefulService {
     }
 
     public async start(): Promise<void> {
+        await this.stop();
         for (const event of (this.manager.config.events ?? [])) {
 
             const job = cron.scheduleJob(
@@ -55,6 +56,10 @@ export class Events extends IStatefulService {
                 },
             );
 
+            if (!job || !job.nextInvocation()) {
+                this.log.log(LogLevel.ERROR, `Invalid schedule '${event.name}': ${event.cron}`);
+                continue;
+            }
             this.log.log(
                 LogLevel.INFO,
                 `Scheduled '${event.name}' with pattern: ${event.cron} (Next run: ${job.nextInvocation().toISOString()})`,
@@ -106,7 +111,7 @@ export class Events extends IStatefulService {
                             message: 'Executing planned Restart!',
                         },
                     );
-                    await this.monitor.killServer();
+                    if (await this.monitor.killServer() === false) throw new Error('Scheduled shutdown failed');
                 });
                 break;
             }
@@ -121,15 +126,15 @@ export class Events extends IStatefulService {
                 break;
             }
             case 'kickAll': {
-                this.checkStartedAndRun(event, () => void this.rcon.kickAll());
+                this.checkStartedAndRun(event, () => this.rcon.kickAll());
                 break;
             }
             case 'lock': {
-                this.checkStartedAndRun(event, () => void this.rcon.lock());
+                this.checkStartedAndRun(event, () => this.rcon.lock());
                 break;
             }
             case 'unlock': {
-                this.checkStartedAndRun(event, () => void this.rcon.unlock());
+                this.checkStartedAndRun(event, () => this.rcon.unlock());
                 break;
             }
             case 'backup': {

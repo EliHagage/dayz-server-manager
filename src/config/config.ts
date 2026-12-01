@@ -1145,7 +1145,8 @@ export class Config {
      *
      * Can be disabled if no additional mods should be installed or the mod breaks.
      */
-    public ingameReportExpansionCompat: boolean = true;
+    // Opt in only after verifying the installed Expansion version.
+    public ingameReportExpansionCompat: boolean = false;
 
     /**
      * Send ingame reports via REST

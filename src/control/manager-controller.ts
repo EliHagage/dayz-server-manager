@@ -212,6 +212,7 @@ export class ManagerController {
         this.working = true;
 
         await this.stop(true);
+        this.working = true;
 
         const config = this.configWatcher.watch(
             /* istanbul ignore next */
@@ -277,6 +278,7 @@ export class ManagerController {
             return;
         }
         this.manager.reloading = true;
+        this.manager.reloadWaiting = false;
         this.log.log(LogLevel.IMPORTANT, 'Reloading config...');
         this.start().then(
             () => {
@@ -286,6 +288,8 @@ export class ManagerController {
                 }
             },
             (e) => {
+                this.manager.reloading = false;
+                this.working = false;
                 this.log.log(LogLevel.ERROR, 'Reloading failed', e);
             },
         );

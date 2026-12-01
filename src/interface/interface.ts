@@ -194,7 +194,11 @@ export class Interface extends IService {
                 level: 'manage',
                 params: [{ name: 'force', optional: true, parse: parseBoolean }],
                 noResponse: true,
-                action: (req, params) => this.monitor.killServer(!!params.force && params.force !== 'false'),
+                action: async (req, params) => {
+                    if (await this.monitor.killServer(!!params.force && params.force !== 'false') === false) {
+                        throw new Error('Server shutdown failed; no restart performed');
+                    }
+                },
             })],
             ['isrestartlocked', RequestTemplate.build({
                 method: 'get',

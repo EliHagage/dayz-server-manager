@@ -137,7 +137,7 @@ export class Packet extends IPacketAttributes {
                 if (!this.password) {
                     throw new Error('Missing password');
                 }
-                payload = Buffer.alloc(this.password.length + 2);
+                payload = Buffer.alloc(Buffer.byteLength(this.password, 'utf8') + 2);
                 payload.writeUInt8(0xFF, 0);
                 payload.writeUInt8(this.type, 1);
                 payload.write(this.password, 2);
@@ -146,7 +146,7 @@ export class Packet extends IPacketAttributes {
                 if (this.command === undefined || this.command === null) {
                     throw new Error('Missing Command');
                 }
-                payload = Buffer.alloc(this.command.length + 3);
+                payload = Buffer.alloc(Buffer.byteLength(this.command, 'utf8') + 3);
                 payload.writeUInt8(0xFF, 0);
                 payload.writeUInt8(this.type, 1);
                 payload.writeUInt8(this.sequence, 2);
@@ -205,8 +205,8 @@ export class RCON extends IStatefulService {
 
     private sequenceNumber: number = -1;
 
-    private requests: (Packet | undefined)[] = new Array(255).fill(undefined);
-    private multipart: (Packet[] | undefined)[] = new Array(255).fill(undefined);
+    private requests: (Packet | undefined)[] = new Array(256).fill(undefined);
+    private multipart: (Packet[] | undefined)[] = new Array(256).fill(undefined);
 
     private lastResponse: number = 0;
     private lastCommand: number = 0
@@ -320,8 +320,8 @@ export class RCON extends IStatefulService {
         this.requests?.forEach(/* istanbul ignore next */ (x) => {
             x?.resolve?.(undefined);
         })
-        this.requests = new Array(255).fill(undefined);
-        this.multipart = new Array(255).fill(undefined);
+        this.requests = new Array(256).fill(undefined);
+        this.multipart = new Array(256).fill(undefined);
         this.duplicateMessageCache = [];
 
         this.lastResponse = 0;
@@ -544,7 +544,8 @@ export class RCON extends IStatefulService {
     }
 
     public async shutdown(): Promise<void> {
-        await this.command('#shutdown');
+        const response = await this.command('#shutdown');
+        if (response == null) throw new Error('RCON shutdown was not acknowledged');
     }
 
     public async global(message: string): Promise<void> {
@@ -565,12 +566,13 @@ export class RCON extends IStatefulService {
         if (packet.type === PacketType.COMMAND && (packet.sequence ?? -1) < 0) {
             packet.sequence = this.sequenceNumber = (this.sequenceNumber + 1) % 256;
         }
-        if (this.requests[packet.sequence] && this.requests[packet.sequence] != packet) {
+        if (isResolvable && this.requests[packet.sequence] && this.requests[packet.sequence] !== packet) {
             this.log.log(LogLevel.DEBUG, `Earlier packet with seq ${packet.sequence} will be resolved as failed`);
             this.requests[packet.sequence].resolve?.(null);
             this.requests[packet.sequence] = undefined;
         }
         if (isResolvable) {
+            this.multipart[packet.sequence] = undefined;
             this.requests[packet.sequence] = packet;
         }
         try {
@@ -581,6 +583,10 @@ export class RCON extends IStatefulService {
             }
         } catch (e) {
             this.log.log(LogLevel.ERROR, 'Error while sending packet', e);
+            if (isResolvable && this.requests[packet.sequence] === packet) {
+                this.requests[packet.sequence] = undefined;
+                packet.resolve?.(null);
+            }
         }
     }
 
@@ -638,7 +644,16 @@ export class RCON extends IStatefulService {
                 PacketDirection.REQUEST,
                 { command },
             );
+            const timeout = setTimeout(() => {
+                if (this.requests[packet.sequence] === packet) {
+                    this.requests[packet.sequence] = undefined;
+                    this.multipart[packet.sequence] = undefined;
+                }
+                packet.resolve?.(null);
+            }, this.serverTimeoutTime);
+            timeout.unref();
             packet.resolve = (data) => {
+                clearTimeout(timeout);
                 if (command?.length || this.packetDebug) {
                     if (data === undefined || data === null) {
                         this.log.log(LogLevel.WARN, `Command '${command}' (${packet.sequence}) failed`);
@@ -673,6 +688,7 @@ export class RCON extends IStatefulService {
         }
 
         if (packet.direction === PacketDirection.MULTI_PART_RESPONSE) {
+            if (!this.requests[packet.sequence] || !packet.total || packet.index >= packet.total) return;
             if (
                 !this.multipart[packet.sequence]?.length
                 || this.multipart[packet.sequence].length !== packet.total

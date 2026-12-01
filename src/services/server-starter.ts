@@ -95,7 +95,7 @@ export class ServerStarter extends IService {
             const maxcores = this.manager.config.dayzsettingpcmaxcores || 2;
             content = content.replace(/maxcores="\d+"/g, `maxcores="${maxcores}"`);
 
-            const reservedcores = this.manager.config.dayzsettingreservedcores || 1;
+            const reservedcores = this.manager.config.dayzsettingreservedcores ?? 1;
             content = content.replace(/reservedcores="\d+"/g, `reservedcores="${reservedcores}"`);
 
             this.log.log(LogLevel.INFO, `Adjusting dayzsetting.xml`);
@@ -108,7 +108,9 @@ export class ServerStarter extends IService {
         if (!skipPrep) {
             // Server
             if (!await this.steamCmd.checkServer() || this.manager.config.updateServerBeforeServerStart) {
-                await this.steamCmd.updateServer();
+                if (!await this.steamCmd.updateServer()) {
+                    throw new Error('Server update failed; startup cancelled to avoid running a partial update');
+                }
             }
             if (!await this.steamCmd.checkServer()) {
                 throw new Error('Server installation failed. Server executable not found. Check the steam cmd logs and your settings for wrong paths or wrong executable names');

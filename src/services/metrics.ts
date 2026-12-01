@@ -33,7 +33,7 @@ export class Metrics extends IStatefulService {
     public async pushMetricValue<T extends MetricWrapper<any>>(type: MetricType, value: T): Promise<void> {
         this.database.getDatabase(DatabaseTypes.METRICS).run(
             `
-                INSERT INTO ${type} (timestamp, value) VALUES (?, ?)
+                INSERT OR REPLACE INTO ${type} (timestamp, value) VALUES (?, ?)
             `,
             value.timestamp,
             JSON.stringify(value.value),

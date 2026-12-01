@@ -58,9 +58,10 @@ export class TypesComponent implements OnInit {
     public activeTab = 0;
 
     public loading = false;
+    public typesReady = false;
     public submitting = false;
 
-    public withBackup = false;
+    public withBackup = true;
     public withRestart = false;
 
     public outcomeBadge?: {
@@ -176,7 +177,7 @@ export class TypesComponent implements OnInit {
         if (!confirm('Submit?')) {
             return;
         }
-        if (this.loading || this.submitting) return;
+        if (this.loading || this.submitting || !this.typesReady) return;
         this.submitting = true;
         this.outcomeBadge = undefined;
 
@@ -225,10 +226,27 @@ export class TypesComponent implements OnInit {
         if (this.loading) return;
         this.loading = true;
 
-        await this.reset();
-
-        this.filterChanged();
-        this.loading = false;
+        this.typesReady = false;
+        this.outcomeBadge = undefined;
+        this.files = [];
+        this.coreXmlIdx = -1;
+        this.hardlineFileIndex = -1;
+        this.weaponDataDump = {};
+        this.magDataDump = {};
+        this.ammoDataDump = {};
+        this.clothingDataDump = {};
+        this.itemDataDump = {};
+        this.setCols();
+        try {
+            await this.reset();
+            this.filterChanged();
+        } catch (e) {
+            this.typesReady = false;
+            console.error('Types editor reset failed', e);
+            this.outcomeBadge = { success: false, message: 'Types editor failed to load. Saving is disabled.' };
+        } finally {
+            this.loading = false;
+        }
     }
 
     protected async reset(): Promise<void> {
@@ -244,7 +262,7 @@ export class TypesComponent implements OnInit {
                 const values = limits.content?.lists?.valueflags?.[0]?.value
                     ?.map((x) => x?.$?.name)
                     .filter((x) => !!x);
-                if (values.length) {
+                if (values?.length) {
                     valuesCol.extraDropdownEntries = values;
                 }
             }
@@ -254,7 +272,7 @@ export class TypesComponent implements OnInit {
                 const categories = limits.content?.lists?.categories?.[0]?.category
                     ?.map((x) => x?.$?.name)
                     .filter((x) => !!x);
-                if (categories.length) {
+                if (categories?.length) {
                     categoryCol.extraDropdownEntries = categories;
                 }
             }
@@ -264,7 +282,7 @@ export class TypesComponent implements OnInit {
                 const usages = limits.content?.lists?.usageflags?.[0]?.usage
                     ?.map((x) => x?.$?.name)
                     .filter((x) => !!x);
-                if (usages.length) {
+                if (usages?.length) {
                     usagesCol.extraDropdownEntries = usages;
                 }
             }
@@ -408,13 +426,13 @@ export class TypesComponent implements OnInit {
         try {
             const core = new CoreFileWrapper('cfgEconomyCore.xml');
             await core.parse(await this.appCommon.fetchMissionFile(core.file).toPromise());
-            this.files.push(core);
+            this.coreXmlIdx = this.files.push(core) - 1;
 
             const typesFiles: string[] = ['db/types.xml'];
             const spawnableTypesFiles: string[] = ['cfgspawnabletypes.xml'];
             for (const ceEntry of (core.content.economycore.ce || [])) {
                 const folder = ceEntry.$.folder;
-                for (const file of ceEntry.file) {
+                for (const file of (ceEntry.file ?? [])) {
                     const fileName = file.$.name;
                     const fileType = file.$.type;
 
@@ -434,35 +452,39 @@ export class TypesComponent implements OnInit {
                 this.files.push(file);
             }
 
-            const spawnableTypesFilesContents = await this.appCommon.fetchMissionFiles(spawnableTypesFiles).toPromise();
-            for (let i = 0; i < spawnableTypesFiles.length; i++) {
-                const file = new SpawnableTypesFileWrapper(spawnableTypesFiles[i]);
-                await file.parse(spawnableTypesFilesContents[i]);
-                this.files.push(file);
+            // Spawnable data is read-only; an absent optional file must not block editing types.
+            for (const filename of new Set(spawnableTypesFiles)) {
+                try {
+                    const file = new SpawnableTypesFileWrapper(filename);
+                    await file.parse(await this.appCommon.fetchMissionFile(filename).toPromise());
+                    this.files.push(file);
+                } catch (e) { console.warn(`Could not load read-only spawnable file ${filename}`, e); }
             }
+            this.typesReady = true;
 
         } catch (e) {
             console.error(`Failed to load types files`, e);
             this.outcomeBadge = {
                 success: false,
-                message: `Failed to load types files`,
+                message: `Failed to load required types files. Check the mission folder and cfgEconomyCore.xml. Saving is disabled.`,
             };
         }
 
         // trader files
         try {
             const traderFilesPath = 'ExpansionMod/Market';
-            const traderFiles = ((await this.appCommon.fetchProfileDir(traderFilesPath).toPromise().catch()) || [])
+            const traderFiles = ((await this.appCommon.fetchProfileDir(traderFilesPath).toPromise().catch(() => [])) || [])
+                .filter((x) => /\.json$/i.test(x))
                 .map((x) => `${traderFilesPath}/${x}`)
                 .map((x) => new TraderFileWrapper(x, x.slice(0, x.lastIndexOf('.'))));
 
-            const traderFilesContents = await this.appCommon.fetchProfileFiles(traderFiles.map((x) => x.file)).toPromise();
-            for (let i = 0; i < traderFilesContents.length; i++) {
-                await traderFiles[i].parse(traderFilesContents[i]);
-                if (traderFiles[i].content) {
-                    this.files.push(traderFiles[i]);
-                }
+            for (const traderFile of traderFiles) {
+                try {
+                    await traderFile.parse(await this.appCommon.fetchProfileFile(traderFile.file).toPromise());
+                    if (Array.isArray(traderFile.content?.Items)) this.files.push(traderFile);
+                } catch (e) { console.warn(`Could not load optional trader file ${traderFile.file}`, e); }
             }
+            if (!this.files.some((file) => file.type === 'traderjson')) throw new Error('No optional Expansion trader files');
 
             this.typesColumnDefs = [
                 ...this.typesColumnDefs,
@@ -482,8 +504,9 @@ export class TypesComponent implements OnInit {
         // hardline
         try {
             const hardlineFile = new HardlineFileWrapper('expansion/settings/HardlineSettings.json');
-            const hardlineContent = await this.appCommon.fetchMissionFile(hardlineFile.file).toPromise().catch();
+            const hardlineContent = await this.appCommon.fetchMissionFile(hardlineFile.file).toPromise();
             await hardlineFile.parse(hardlineContent);
+            if (!hardlineFile.content?.ItemRarity) throw new Error('Invalid optional Hardline settings');
             this.hardlineFileIndex = this.files.push(hardlineFile) - 1;
 
             this.typesColumnDefs = [
@@ -660,8 +683,8 @@ export class TypesComponent implements OnInit {
         return result;
     }
     public validate(showSuccess: boolean): boolean {
-        let result = true;
-        this.validationErrors = [];
+        let result = this.typesReady;
+        this.validationErrors = this.typesReady ? [] : ['Required types files were not loaded.'];
 
         for (const file of this.files) {
             if (!file.content || file.type !== 'typesxml') continue;

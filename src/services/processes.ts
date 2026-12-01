@@ -84,7 +84,7 @@ export class ProcessSpawner extends IService implements IProcessSpawner {
             this.log.log(
                 LogLevel.DEBUG,
                 `Executing`,
-                [cmd, ...args].join(' '),
+                [cmd, ...(args ?? [])].join(' '),
                 opts?.spawnOpts?.cwd || process.cwd(),
             );
         }
@@ -138,10 +138,14 @@ export class ProcessSpawner extends IService implements IProcessSpawner {
                             error?.message ?? 'Spawned processes threw an error',
                             error,
                         );
+                        const failure = { status: 1, stdout, stderr: error?.message ?? stderr };
+                        if (opts?.dontThrow) r(failure);
+                        else e(failure);
                     },
                 );
 
-                spawnedProcess.on('close', (code) => {
+                spawnedProcess.on('close', (code, signal) => {
+                    const status = code ?? (signal ? 1 : 0);
 
                     if (!spawnedProcess.stdout || !spawnedProcess.stderr) {
                         console.log('\n');
@@ -152,15 +156,11 @@ export class ProcessSpawner extends IService implements IProcessSpawner {
                         this.log.log(LogLevel.DEBUG, `Duration: ${new Date().valueOf() - startTS}`);
                     }
 
-                    if (!code || opts?.ignoreCodes?.includes(code) || opts?.dontThrow) {
-                        r({ status: code ?? 0, stdout, stderr });
+                    if (!status || opts?.ignoreCodes?.includes(status) || opts?.dontThrow) {
+                        r({ status, stdout, stderr });
                     } else {
                         // eslint-disable-next-line prefer-promise-reject-errors
-                        e({
-                            status: code,
-                            stdout,
-                            stderr,
-                        });
+                        e({ status, stdout, stderr });
                     }
                 });
             } catch (error) {
@@ -187,16 +187,15 @@ export class ProcessSpawner extends IService implements IProcessSpawner {
                     args,
                     {
                         cwd: opts?.spawnOpts?.cwd as string,
-                        useConpty: false,
+                        // Let node-pty select the supported Windows console backend.
                     },
                 );
 
+                const inputHandler = (data: Buffer | string): void => { pty.write(data.toString()); };
                 let inputHandlerSet = false;
                 if (opts?.spawnOpts?.stdio === 'inherit' || opts?.spawnOpts?.stdio?.[0] === 'inherit') {
                     inputHandlerSet = true;
-                    process.stdin.on('data', /* istanbul ignore next */ (data) => {
-                        pty.write(data.toString());
-                    });
+                    process.stdin.on('data', inputHandler);
                     process.stdin?.unref?.();
                 }
 
@@ -229,7 +228,7 @@ export class ProcessSpawner extends IService implements IProcessSpawner {
                     }
 
                     if (inputHandlerSet) {
-                        process.stdin.removeAllListeners('data');
+                        process.stdin.removeListener('data', inputHandler);
                         process.stdin?.ref?.();
                     }
 
@@ -301,6 +300,11 @@ export class WindowsProcessFetcher extends IService implements IProcessFetcher {
                 dontThrow: true,
             },
         );
+        // WMIC is optional on modern Windows. A failed process query must
+        // never be interpreted as a stopped server by the watchdog.
+        if (result.status !== 0 || !result.stdout.trim()) {
+            return this.getCimProcessList(exeName);
+        }
         const procs: ProcessEntry[] = [];
         if (result.stdout) {
             procs.push(
@@ -322,10 +326,50 @@ export class WindowsProcessFetcher extends IService implements IProcessFetcher {
                         x.forEach((y) => proc = merge(proc, { [y[0]]: y[1] }));
                         return proc;
                     })
-                    .filter((x) => this.paths.samePath(x?.ExecutablePath, exeName)),
+                    .filter((x) => !!x.ProcessId),
             );
         }
-        return procs;
+        if (!procs.length) return this.getCimProcessList(exeName);
+        const name = exeName?.split(/[\\/]/).pop()?.toLowerCase();
+        if (name && procs.some((row) => row.Name?.toLowerCase() === name && !row.ExecutablePath)) {
+            return this.getCimProcessList(exeName);
+        }
+        return procs.filter((row) => !exeName || this.paths.samePath(row.ExecutablePath, exeName));
+    }
+
+    private async getCimProcessList(exeName?: string): Promise<ProcessEntry[]> {
+        const script = [
+            "$ErrorActionPreference = 'Stop'",
+            '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
+            '$items = @(Get-CimInstance Win32_Process | ForEach-Object {',
+            '  [pscustomobject]@{',
+            '    Name = [string]$_.Name; ProcessId = [string]$_.ProcessId;',
+            '    ExecutablePath = [string]$_.ExecutablePath; CommandLine = [string]$_.CommandLine;',
+            '    PrivatePageCount = [string]$_.PrivatePageCount;',
+            '    CreationDate = if ($_.CreationDate) { $_.CreationDate.ToString("o") } else { "" };',
+            '    UserModeTime = [string]$_.UserModeTime; KernelModeTime = [string]$_.KernelModeTime',
+            '  }',
+            '})',
+            'ConvertTo-Json -InputObject $items -Compress -Depth 3',
+        ].join('\n');
+        const result = await this.spawner.spawnForOutput(
+            'powershell.exe',
+            ['-NoProfile', '-NonInteractive', '-Command', script],
+            { dontThrow: true },
+        );
+        if (result.status !== 0 || !result.stdout.trim()) {
+            throw new Error('Windows process detection failed (WMIC and CIM). Server state is unknown.');
+        }
+        const rows = JSON.parse(result.stdout);
+        if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object' || typeof row.ProcessId !== 'string' || !row.ProcessId)) {
+            throw new Error('Invalid CIM process list. Server state is unknown.');
+        }
+        const processes: ProcessEntry[] = rows.map((row) => merge(new ProcessEntry(), row));
+        const name = exeName?.split(/[\\/]/).pop()?.toLowerCase();
+        if (name && processes.some((row) => row.Name?.toLowerCase() === name && !row.ExecutablePath)) {
+            throw new Error('Cannot read a matching process path. Server state is unknown.');
+        }
+        return processes.filter((row) => !exeName || this.paths.samePath(row.ExecutablePath, exeName));
     }
 
 }
@@ -431,8 +475,8 @@ export class Processes extends IService implements IProcessSpawner, IProcessFetc
         let curUp = this.getProcessUptime(proc);
 
         if (prev) {
-            curSpent -= this.getProcessCPUSpent(proc);
-            curUp -= this.getProcessUptime(proc);
+            curSpent -= this.getProcessCPUSpent(prev);
+            curUp -= this.getProcessUptime(prev);
         }
 
         return Math.round(

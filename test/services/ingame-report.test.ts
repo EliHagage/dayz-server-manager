@@ -144,10 +144,25 @@ describe('Test class IngameReport', () => {
 
         manager.getModIdList.returns([ingameReport.EXPANSION_VEHICLES_MOD_ID]);
 
+        // The legacy Expansion reporting adapter is intentionally opt-in.
+        expect(new Config().ingameReportExpansionCompat).to.equal(false);
+        expect(ingameReport.getServerMods()).to.deep.equal([ingameReport.MOD_NAME]);
+
+        manager.config.ingameReportExpansionCompat = false;
+        expect(ingameReport.getServerMods()).to.deep.equal([ingameReport.MOD_NAME]);
+
+        manager.config.ingameReportExpansionCompat = true;
         const expansionMods = ingameReport.getServerMods();
-        expect(expansionMods.length).to.equal(2);
-        expect(expansionMods).to.include(ingameReport.MOD_NAME);
-        expect(expansionMods).to.include(ingameReport.MOD_NAME_EXPANSION);
+        expect(expansionMods).to.deep.equal([ingameReport.MOD_NAME, ingameReport.MOD_NAME_EXPANSION]);
+
+        manager.getModIdList.returns([ingameReport.EXPANSION_BUNDLE_MOD_ID]);
+        expect(ingameReport.getServerMods()).to.deep.equal(expansionMods);
+
+        manager.getModIdList.returns([]);
+        expect(ingameReport.getServerMods()).to.deep.equal([ingameReport.MOD_NAME]);
+
+        manager.config.ingameReportEnabled = false;
+        expect(ingameReport.getServerMods()).to.deep.equal([]);
 
     });
 

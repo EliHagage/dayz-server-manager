@@ -38,8 +38,8 @@ export class EventBus extends IService {
         | InternalEventTypes.GET_INTERNAL_MODS,
         data: any,
     ): void;
-    public emit(name: InternalEventTypes, data?: any): void {
-        this.EVENT_EMITTER.emit(name, data);
+    public emit(name: InternalEventTypes, ...data: any[]): void {
+        this.EVENT_EMITTER.emit(name, ...data);
     }
 
     public on(name: InternalEventTypes.DISCORD_MESSAGE, listener: (message: DiscordMessage) => Promise<any>): Listener;

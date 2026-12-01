@@ -189,6 +189,27 @@ describe('Test class WinProcessFetcher', () => {
         injector.register(Paths, stubClass(Paths))
     });
 
+    it('WinProcesses-falls back to CIM when WMIC is missing', async () => {
+        const processes = injector.resolve(WindowsProcessFetcher);
+        const exe = 'C:\\DayZ\\DayZServer_x64.exe';
+        (injector.resolve(Paths).samePath as sinon.SinonStub).withArgs(exe, exe).returns(true);
+        const spawn = injector.resolve(ProcessSpawner).spawnForOutput as sinon.SinonStub;
+        spawn.onFirstCall().resolves({ status: 1, stdout: '', stderr: 'wmic not found' });
+        spawn.onSecondCall().resolves({ status: 0, stderr: '', stdout: JSON.stringify([
+            { Name: 'DayZServer_x64.exe', ProcessId: '42', ExecutablePath: exe },
+        ]) });
+        const result = await processes.getProcessList(exe);
+        expect(result[0].ProcessId).to.equal('42');
+        expect(spawn.secondCall.args[0]).to.equal('powershell.exe');
+    });
+
+    it('WinProcesses-query failure does not report a stopped server', async () => {
+        const processes = injector.resolve(WindowsProcessFetcher);
+        (injector.resolve(ProcessSpawner).spawnForOutput as sinon.SinonStub)
+            .resolves({ status: 1, stdout: '', stderr: 'query failed' });
+        await expect(processes.getProcessList('DayZServer_x64.exe')).to.be.rejected;
+    });
+
     it('WinProcesses-getProcessList', async () => {
         const processes = injector.resolve(WindowsProcessFetcher);
 
@@ -230,6 +251,13 @@ describe('Test class ProcessesSpawner', () => {
         injector.register(LoggerFactory, LoggerFactory);
         injector.register(InjectionTokens.childProcess, { useValue: childProcess });
         injector.register(InjectionTokens.pty, { useValue: nodePty });
+    });
+
+    it('ProcessesSpawner-missing executable reports failure', async () => {
+        const processes = injector.resolve(ProcessSpawner);
+        const result = await processes.spawnForOutput('dzsm-nonexistent-executable-r2-test', [], { dontThrow: true });
+        expect(result.status).to.not.equal(0);
+        await expect(processes.spawnForOutput('dzsm-nonexistent-executable-r2-test', [])).to.be.rejected;
     });
 
     it('ProcessesSpawner-spawnForOutput-fail', async () => {
@@ -376,6 +404,16 @@ describe('Test class Processes', () => {
         );
 
         expect(processes.getProcessCPUUsage(result[0], result[0])).to.equal(0);
+    });
+
+    it('Processes-CPU usage compares the previous sample', () => {
+        const processes = injector.resolve(Processes);
+        const prev = Object.assign(new ProcessEntry(), { UserModeTime: '1000000', KernelModeTime: '0' });
+        const current = Object.assign(new ProcessEntry(), { UserModeTime: '6000000', KernelModeTime: '0' });
+        const uptime = sinon.stub(processes, 'getProcessUptime');
+        uptime.withArgs(prev).returns(1000);
+        uptime.withArgs(current).returns(2000);
+        expect(processes.getProcessCPUUsage(current, prev)).to.equal(Math.round(50 / Math.max(os.cpus().length, 1)));
     });
 
     it('Processes-killProcess', async () => {

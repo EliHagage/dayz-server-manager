@@ -1,0 +1,57 @@
+name: DataPro validation
+on:
+  push:
+    branches:
+      - 'datapro/**'
+  workflow_dispatch:
+concurrency:
+  group: datapro-validation-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '16.20.2'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          $env:npm_config_python = (Get-Command python).Source
+          npm ci
+      - name: Generate configuration
+        run: npm run generator
+      - name: Compile TypeScript
+        run: npm run build:tsc
+      - name: Run backend tests
+        timeout-minutes: 12
+        run: npx --no-install mocha --exit --reporter spec
+      - name: Install PBO packaging tool
+        uses: arma-actions/mikero-tools@latest
+      - name: Build application
+        run: npm run build
+      - name: Package Windows executable
+        run: npm run pack:windows
+      - name: Verify package and archive candidate
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'build/dayz-server-manager.exe')) { throw 'Executable missing' }
+          if ((Get-Item 'build/dayz-server-manager.exe').Length -lt 1MB) { throw 'Executable is unexpectedly small' }
+          Copy-Item LICENSE build/LICENSE
+          Copy-Item RELEASE-CANDIDATE.md build/RELEASE-CANDIDATE.md
+          Compress-Archive -Path 'build/*' -DestinationPath 'server-manager-windows-candidate.zip'
+          $hash = (Get-FileHash 'server-manager-windows-candidate.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  server-manager-windows-candidate.zip" | Set-Content -Encoding ascii 'server-manager-windows-candidate.zip.sha256'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-candidate
+          path: |
+            server-manager-windows-candidate.zip
+            server-manager-windows-candidate.zip.sha256
+          if-no-files-found: error
