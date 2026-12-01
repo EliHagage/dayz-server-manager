@@ -53,4 +53,4 @@ Include: manager release, OS/build, DayZ version, installed mods, expected and o
 5. Perform issue-specific live acceptance testing; update this tracker with evidence and remaining limitations.
 6. Publish a new version and changelog only after appropriate verification. Retain earlier releases for rollback.
 
-The [R5 feedback pull request](https://github.com/EliHagage/dayz-server-manager/pull/1) remains in draft until live acceptance and release review are complete. Upstream issues are linked for reference and are not closed or modified by this tracker.
+The [R5 feedback pull request](https://github.com/EliHagage/dayz-server-manager/pull/1) has been merged into master for source-based beta testing. Live acceptance remains outstanding; the release is still a beta. Upstream issues are linked for reference and are not closed or modified by this tracker.
