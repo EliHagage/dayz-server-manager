@@ -187,7 +187,7 @@ export class ProcessSpawner extends IService implements IProcessSpawner {
                     args,
                     {
                         cwd: opts?.spawnOpts?.cwd as string,
-                        useConpty: process.platform === 'win32' ? true : undefined,
+                        // Let node-pty select the supported Windows console backend.
                     },
                 );
 
