@@ -1,5 +1,11 @@
 # DayZ Server Manager
 
+## Support DataPro development
+
+This software is free and open source. Optional support: [PayPal.Me/LionOfIsrael880](https://www.paypal.me/LionOfIsrael880). Alternatively, use PayPal Send & Request to send to **elibond@hotmail.com**. Contributions are never required to use this software.
+
+
+
 [![Pricing](https://img.shields.io/badge/Pricing-FREE-green.svg)](https://github.com/mr-guard/dayz-server-manager/)
 [![license](https://img.shields.io/github/license/mr-guard/dayz-server-manager.svg)](https://github.com/mr-guard/dayz-server-manager/blob/master/LICENSE)
 [![GitHub Workflow Status](https://github.com/mr-guard/dayz-server-manager/actions/workflows/build.yml/badge.svg)](https://github.com/mr-guard/dayz-server-manager)
