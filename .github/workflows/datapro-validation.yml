@@ -36,6 +36,13 @@ jobs:
         uses: arma-actions/mikero-tools@latest
       - name: Build application
         run: npm run build
+      - name: Verify compiled PayPal support URL
+        shell: pwsh
+        run: |
+          $expected = 'https://www.paypal.com/paypalme/LionOfIsrael880?country.x=CA&locale.x=en_US'
+          $js = Get-ChildItem dist/ui -Recurse -File -Filter '*.js'
+          if (!($js | Select-String -SimpleMatch $expected -Quiet)) { throw 'Correct PayPal URL missing from compiled UI' }
+          Write-Host 'PASS: exact personal PayPal link found in compiled web UI'
       - name: Package Windows executable
         run: npm run pack:windows
       - name: Verify package and archive candidate
@@ -145,7 +152,7 @@ jobs:
 
           Based on the tested R5 beta source. Adds voluntary personal PayPal.Me support buttons to the header, footer, login and error pages. No R6 watcher, map or game compatibility changes are included. Original R5 remains available for rollback.
 
-          Support link: https://www.paypal.me/LionOfIsrael880
+          Support link: https://www.paypal.com/paypalme/LionOfIsrael880?country.x=CA&locale.x=en_US
 
           Build, backend tests, package checksum and clean Windows executable smoke tests must pass before this beta is published. Live DayZ and browser acceptance are still outstanding. Node.js 16 is end-of-life; do not expose the manager directly to the internet. The executable is unsigned. Back up your configuration and game data and test in a separate directory before replacing an existing installation.
 
