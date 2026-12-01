@@ -1033,7 +1033,7 @@ class DayZServerManagerWatcher
 					{
 						entry.category = "AIR";
 					}
-					else if (itrCar.IsKindOf("ExpansionBoatScript"))
+					else if (itrCar.IsKindOf("BoatScript") || itrCar.IsKindOf("ExpansionBoatScript"))
 					{
 						entry.category = "SEA";
 					}
