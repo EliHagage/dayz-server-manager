@@ -32,6 +32,8 @@ jobs:
       - name: Run backend tests
         timeout-minutes: 12
         run: npx --no-install mocha --exit --reporter spec
+      - name: Run map tracking regression tests
+        run: node scripts/test-map-tracking.cjs
       - name: Install PBO packaging tool
         uses: arma-actions/mikero-tools@latest
       - name: Build application
