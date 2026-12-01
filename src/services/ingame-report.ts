@@ -158,7 +158,7 @@ export class IngameReport extends IStatefulService {
                 this.manager.getModIdList().includes(this.EXPANSION_VEHICLES_MOD_ID)
                 || this.manager.getModIdList().includes(this.EXPANSION_BUNDLE_MOD_ID)
             )
-            && this.manager.config.ingameReportExpansionCompat !== false
+            && this.manager.config.ingameReportExpansionCompat === true
         ) {
             mods.push(this.MOD_NAME_EXPANSION);
         }
