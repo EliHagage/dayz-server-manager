@@ -1,690 +1,306 @@
-# DayZ Server Manager
+# DataPro DayZ Server Manager
 
-[![Pricing](https://img.shields.io/badge/Pricing-FREE-green.svg)](https://github.com/mr-guard/dayz-server-manager/)
-[![license](https://img.shields.io/github/license/mr-guard/dayz-server-manager.svg)](https://github.com/mr-guard/dayz-server-manager/blob/master/LICENSE)
-[![GitHub Workflow Status](https://github.com/mr-guard/dayz-server-manager/actions/workflows/build.yml/badge.svg)](https://github.com/mr-guard/dayz-server-manager)
-[![CodeCoverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/mr-guard/442a5cdea03dd79a87b34339a7a16a2c/raw/dayz-server-manager__heads_master.json)](https://github.com/mr-guard/dayz-server-manager)
-[![GitHub commits](https://img.shields.io/github/commits-since/mr-guard/dayz-server-manager/latest.svg)](https://GitHub.com/mr-guard/dayz-server-manager/commit/)
-[![GitHub release](https://img.shields.io/github/release/mr-guard/dayz-server-manager.svg)](https://GitHub.com/mr-guard/dayz-server-manager/releases/latest)
-[![Github all releases](https://img.shields.io/github/downloads/mr-guard/dayz-server-manager/total.svg)](https://GitHub.com/mr-guard/dayz-server-manager/releases/)  
-[![Discord](https://img.shields.io/discord/970272136688205874)](https://discord.gg/pKwJcXutBa)
+[![Public beta](https://img.shields.io/badge/Release-R5%20Public%20Beta-orange)](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-blue)](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta)
+[![Tests](https://img.shields.io/badge/R5%20tests-217%2F217%20passed-brightgreen)](https://github.com/EliHagage/dayz-server-manager/actions/runs/46682310622)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/EliHagage/dayz-server-manager/total)](https://github.com/EliHagage/dayz-server-manager/releases)
 
+Free, open-source server installation, monitoring and administration software for DayZ Standalone. Manage server updates, Workshop mods, scheduled restarts, backups, RCon, Discord and a browser-based control panel from a single application.
 
-This tool aims to simplify the process of setting up a DayZ Standalone Server on a Windows Server.  
-The goal was to break down the initial effort to a minimum while providing configuration to nearly all aspects of the server administration process.
+DataPro is an independently maintained fork of [DayZ Server Manager by mr-guard and contributors](https://github.com/mr-guard/dayz-server-manager). It is not an official Bohemia Interactive or Valve product.
 
-Also supports linux server (See [Linux Server Usage](#linux-server))
+## Download — R5 Public Beta
 
-## Content <hr>
+**[Download for Windows x64 (ZIP, approximately 30.5 MB)](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip)**
 
-1. [Features](#usage)  
-    1. [Web UI](#feature-webui)
-2. [Requirements](#requirements)
-3. [Usage](#usage)
-4. [Updating](#updating)
-5. [Configuration](#configuration)
-    1. [Change instance ID](#guide-change-instance-id)
-    2. [Adding more admins / moderators](#guide-add-admin)
-    3. [Get the Discord Bot Token](#guide-discord-token)
-    4. [Edit the discord channels](#guide-discord-channels)
-    5. [Adding local mods](#guide-add-workshop-mods)
-    6. [Adding workshop mods](#guide-add-workshop-mods)
-    7. [Change Server Name / Password / Admin Password](#guide-change-server-name-password)
-    8. [Change the server port](#guide-change-server-port)
-    9. [Add scheduled events](#guide-add-events)
-    10. [Add Hooks](#guide-add-hooks)
-6. [Linux Server](#linux-server)
-7. [Steam CMD](#steam-cmd)
-8. [TODOs](#todo)
-9. [Default folder layout](#folder-layout)
-10. [Technical details](#technical-details)
-11. [Security](#security)
-    1. [Discord](#security-discord)
-    2. [Web](#security-web)
-12. [Known Issues and Limitations](#limitations)
-13. [Development](#development)
-14. [Disclaimer](#disclaimer)
+[Release notes and all downloads](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta) · [SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip.sha256) · [Report an issue](https://github.com/EliHagage/dayz-server-manager/issues)
 
-<br><a name="features"></a>
-## Features <hr>  
+> **Public beta — December 1, 2026.** The Windows build, all 217 automated backend tests and clean executable smoke tests passed. Live DayZ installation, Workshop updates, DayZ 1.29 compatibility, Expansion reporting and Linux runtime testing are not yet fully verified. Test in a separate installation before using this build on a production server.
 
-* Automatically downloads and installs SteamCMD
-* Automatically downloads and installs DayZServer
-  * Experimental Server can be installed too!
-* Automatically downloads and links configured Steam workshop mods
-* Automatically updates server and mods
-* Ability to add custom non-workshop and server mods
-* Set commandline params
-* Starts and observes your server
-  * Restarts the server in case of crashes
-* Detects VCRedist and DirectX installation and shows instructions on how to install it if absent
-* Detect enabled WindowsErrorReporting and show instructions to disable it (avoids server from getting stuck with error popup)
-* Shows the correct firewall configuration
-  * just one command to be executed as admin/elevated user
-* Simple role-based user system (admin, manager, moderator, viewer)
-  * define who is able to do certain things
-  * Discord gamer tags can be used
-* RCon integration
-  * scans active players and bans
-* Discord bot (Requires Discord Bot Token)
-  * Fetch server/system status
-  * Fetch active players
-  * Show active bans
-  * kick/ban players
-  * Send/Receive global messages
-* REST API
-  * Secured by basic auth
-  * Fetch various infos, metrics
-  * Execute RCon commands and other actions
-    * everything you can do with the Web UI
-* Event Scheduler
-  * CRON-Like event schedule
-  * execute:
-    * global messages
-    * kicks
-    * server restarts
-* Hooks (WIP)
-  * beforeStart Hook - run custom programs scripts to prepare server starts or whatever
-  * more hooks planned
-* Backups
-  * scheduled via events
-* Implicit multi server support
-  * The manager looks for the server config where (PWD/CWD) it is executed
-  * To support multiple instances, copy the config to different folders and adapt the configuration (Server port etc.)
-* Web UI <a name="feature-webui"></a>
-  * Secured by basic auth
-  * Manage your server remotely, even on your phone
-    * No need to use RDP for common tasks
-  * Displays various metrics (player count, CPU/RAM usage)
-  * Read Server Logs (RPT, ADM, Script Log)
-  * Shows player and vehicle position on a map
-  * allows you to edit your types.xml in the browser
+The default branch retains the original application source while the R5 changes are being reviewed. The published binary was built from [the R5 release tag](https://github.com/EliHagage/dayz-server-manager/tree/datapro-r5-beta). See the [development branch](https://github.com/EliHagage/dayz-server-manager/tree/datapro/r5-release-prep) and [draft pull request](https://github.com/EliHagage/dayz-server-manager/pull/1) for ongoing work.
 
-![Web UI Dashboard](/resources/webui_dashboard_screen.png "Web UI Dashboard")
+## Contents
 
-![Web UI System](/resources/webui_system_screen.png "Web UI System")
+- [What's new in R5](#whats-new-in-r5)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Updating and rollback](#updating-and-rollback)
+- [Configuration](#configuration)
+- [SteamCMD](#steamcmd)
+- [Linux and Docker](#linux-and-docker)
+- [Security](#security)
+- [Known limitations](#known-limitations)
+- [Development](#development)
+- [Support and license](#support-and-license)
 
-![Web UI TypesEditor](/resources/webui_types_editor_screen.png "Web UI Types Editor")
+## What's new in R5
 
-![Web UI Logs](/resources/webui_logs_screen.png "Web UI Logs")
+- Windows process detection falls back to PowerShell CIM when WMIC is missing or unusable.
+- Failed process queries are not treated as a confirmed stopped server.
+- Improved restart and shutdown handling, update failure handling and configuration reload behavior.
+- SteamCMD batch validation and progress handling improvements.
+- RCon command timeouts, multi-byte text handling and multipart response safeguards.
+- Multiword Discord global messages, CPU reserved-core settings and CPU metric fixes.
+- Improved in-game report retry handling and dashboard metric collection.
+- Case-insensitive mission filename resolution on Linux, Types XML editor load safeguards and backups enabled by default in the editor.
+- Legacy Expansion reporting is explicitly opt-in to reduce compatibility problems.
 
-![Web UI Map](/resources/webui_map_screen.png "Web UI Map")
+### Verification
 
-![Web UI Settings](/resources/webui_settings_screen.png "Web UI Settings")
+| Check | R5 result |
+| --- | --- |
+| Windows dependency installation and TypeScript compilation | Passed |
+| Automated backend suite | 217/217 passed |
+| Web UI compilation and PBO packaging | Passed |
+| Windows EXE and ZIP generation | Passed |
+| SHA-256 verification | Passed |
+| Packaged EXE help and first-run configuration | Passed |
+| Live DayZ, SteamCMD and Workshop acceptance tests | Pending |
+| Expansion and Linux runtime acceptance tests | Pending |
 
-<br><a name="requirements"></a>
-## Installation Requirements <hr>  
+[Windows build log](https://github.com/EliHagage/dayz-server-manager/actions/runs/46682310622) · [Packaged EXE smoke test](https://github.com/EliHagage/dayz-server-manager/actions/runs/46683499180)
 
-* A Windows or linux (Root) Server with RDP/Shell access
-  * hosted instances (like nitrado) cannot use this EXCEPT they can run arbitrary programs
-* To download mods: A steam account that owns DayZ and has SteamGuard set to EMAIL or DEACTIVATED!
-* That's it!
+## Features
 
-<br><a name="usage"></a>
-## Usage <hr>  
+The following capabilities are inherited from the original project; their live operation is still subject to the beta limitations above.
 
-* Download the [latest version](https://github.com/mr-guard/dayz-server-manager/releases/latest) of the manager
-* Extract the manager in the directory where you want your serverfiles to be
-* Start the manager once to create a new config with default values
-* Edit the `server-manager.json` config to fit your needs
-  * Fill the required fields (everything is described in the file)
-`!IMPORTANT! Change the admin and rcon password`
-  * Other than that the defaults will probably fit your needs
-  * You can also checkout the [configuration guides](#configuration)
-* Start the manager and it will use the updated config
-<br>
-* It is recommended to create a separate Steam account which owns DayZ. You need to set SteamGuard to EMAIL or DEACTIVATED! Do not use Mobile authenticator because those codes will not be saved on the server and need to be entered on every download/update. 
-<br>
-* Optionally you can add it as Windows/Linux Service instead of launching it manually
-<br>
-* Make sure the "Execution Location" is the folder, where the config is located (this is not necessarily the folder where the manager executable is located)
+- Automated SteamCMD and DayZ server installation, updates and Workshop mod management.
+- Support for local mods, server-only mods and custom server launch parameters.
+- Watchdog with automatic restart, restart lock and scheduled tasks.
+- Browser-based administration, role-based access, RCon commands and REST API.
+- Player lists, system metrics, game logs, map reporting and Types XML editing.
+- Discord bot integration, global messages, player moderation, scheduled backups and hooks.
+- Multiple instances using separate configurations, directories and ports.
 
-<br><a name="updating"></a>
-## Updating <hr>  
+### Web interface
 
-This app was written with backwards compatibility in mind.<br>
-Sometimes, however, some breaking changes to the server manager config will occur.<br>
-The best strategy to update, is to take the config template of the new version and modify it to match your old values.<br>
-This way you can not miss out on new properties which might be required.<br>
+The following screenshots are from the original project and may differ from R5.
 
-<br><a name="configuration"></a>
-## Configuration <hr>  
+![Original dashboard](resources/webui_dashboard_screen.png)
+![Original Types XML editor](resources/webui_types_editor_screen.png)
 
-The configuration of the manager is all done in a single config file.<br>
-<br>
-When installing the manager the first time, you will find a configuration template which needs to be renamed to `server-manager.json`.<br>
-You can then go ahead and change the settings inside of this file.<br>
-If you do not need anything special (you would probably know by now), then the default values will work out well.<br>
-<br>
-You can also configure serverDZ.cfg manually, but you will have to set the serverCfg to `null`:
+<details>
+<summary>More original interface screenshots</summary>
+
+![System metrics](resources/webui_system_screen.png)
+![Server logs](resources/webui_logs_screen.png)
+![Map](resources/webui_map_screen.png)
+![Settings](resources/webui_settings_screen.png)
+
+</details>
+
+## Requirements
+
+- Windows x64 computer or server with permission to run applications and install DayZ server prerequisites.
+- Sufficient disk space and network access for the game server, Workshop mods and backups.
+- Steam credentials as required for SteamCMD; a Steam account that owns DayZ is needed for Workshop content requiring ownership.
+- No separate Node.js installation is needed for the packaged Windows executable.
+- Hosted game servers that do not permit running arbitrary applications are not supported.
+
+The R5 build was verified on a Windows Server 2022 CI runner. Other Windows versions require testing.
+
+## Installation
+
+1. Download the R5 ZIP and its checksum from the release page above.
+2. Verify the ZIP in PowerShell, then compare the displayed hash with the downloaded checksum file:
+
+   ```powershell
+   Get-FileHash .\server-manager-windows-candidate.zip -Algorithm SHA256
+   Get-Content .\server-manager-windows-candidate.zip.sha256
+   ```
+
+3. Extract into a dedicated test folder, for example `C:\DayZ-Manager-R5-Test`. Do not overwrite an existing installation.
+4. Open a terminal in that folder. Run `.\dayz-server-manager.exe --help` to check the supported options.
+5. Run the executable once to generate `server-manager.json`. It exits after creating the initial configuration.
+6. Review the generated file, set your server paths, credentials, ports and administrator settings. Keep the test instance separate from production.
+7. Start the manager from the directory containing that configuration. For initial testing use `--start-locked --skip-events` to suppress automatic server starts and scheduled events. Note that these flags do not suppress initial SteamCMD/setup activity; use `--skip-init` as well if you intend to skip the initial requirements and installation checks.
+8. Once you have reviewed the configuration and are ready for a live test, restart with the desired options. The local web UI is normally at `http://127.0.0.1:2313` for game port 2302, unless `webPort` is set explicitly.
+
+The executable is unsigned. A checksum verifies file integrity, not publisher identity. Download only from this repository and do not disable antivirus or operating-system protections to run it.
+
+## Updating and rollback
+
+- Stop the relevant manager and game server safely before replacing files.
+- Back up the executable, `server-manager.json`, databases, profiles, missions, keys, mods and persistence/storage data.
+- Extract the beta to a separate directory. Compare the new configuration template with your existing settings instead of blindly overwriting it.
+- Test with separate paths and ports; do not point the beta at production data.
+- If testing fails, stop the test instance and return to the unchanged original installation.
+
+See the [release candidate installation and acceptance checklist](https://github.com/EliHagage/dayz-server-manager/blob/datapro-r5-beta/RELEASE-CANDIDATE.md).
+
+## Configuration
+
+The manager reads `server-manager.json` from its working directory. Use the generated file as the authoritative configuration template. Examples below are partial settings to merge into that file, not complete configurations.
+
+| Setting | Purpose |
+| --- | --- |
+| `instanceId` | Unique instance name |
+| `admins` | Web UI user IDs, passwords and roles |
+| `serverExe`, `serverCfgPath` | Server executable and configuration filename |
+| `serverPort`, `webPort`, `rconPort` | Separate game, web and RCon ports |
+| `publishWebServer` | Enable binding to non-loopback interfaces; keep false for local testing |
+| `rconPassword` | Unique RCon password |
+| `steamUsername`, `steamPassword` | SteamCMD credentials |
+| `steamWsMods`, `steamWsServerMods` | Workshop mod IDs and server-only Workshop mods |
+| `localMods` | Manually installed mods |
+| `events`, `hooks` | Scheduled events and external programs |
+| `discordBotToken`, `discordChannels` | Discord integration |
+| `ingameReportEnabled` | Enable the bundled reporting mod |
+| `ingameReportExpansionCompat` | Legacy Expansion reporting adapter; false by default in R5 |
+
+### Server configuration and users
+
+Set `serverCfg.hostname`, `serverCfg.password` and `serverCfg.passwordAdmin` as needed. Set `serverCfg` to `null` if you manage your existing server CFG manually; otherwise the manager can rewrite it.
+
+Example user configuration:
+
 ```json
 {
-  ...
-  "serverCfg": null
-  ...
-}
-``` 
-Otherwise it will be overriden by the settings inside the `server-manager.json`.<br>
-<br>
-  
-  
-Some important values you probably want to change:<br>
-| | |
-| --- | --- |
-| instanceId | some unique name of this server instance |
-| admins | the admins / moderators who can access the web ui and the discord commands |
-| discordBotToken | the token the server manager will use to send messages to your discord server |
-| discordChannels | the channels of your discord server to send messages to (make sure the bot has access to them) |
-| rconPassword | the server's rcon password `!IMPORTANT! change this or others might be able to take control over your server` |
-| localMods | list of manually install mods which are not auto updated via steam cmd |
-| steamUsername / steamPassword | the credentials to use to download the server files and workshop mods |
-| steamWsMods | the steam workshop mods to download |
-| events | scheduled events for stuff like server restarts, global messages and so on |
-| serverCfg.hostname | the name of the server in the server browser |
-| serverCfg.password | the password of the game server |
-| serverCfg.passwordAdmin | the admin password of the game server `!IMPORTANT! change this or others might be able to take control over your server` |
-
-Below you will find a list of guides on how to edit these values.
-
-<br><a name="guide-change-instance-id"></a>
-### Change the instance ID <hr>  
-
-For later compatibility between multiple installations and identification of different configs a instance id was introduced (currently it is not used)  
-
-Set this to some id you like :)<br>
-Example:<br>
-`"instanceId": "main-server"`
-
-
-<br><a name="guide-add-admins"></a>
-### Adding more admins / moderators <hr>  
-
-To add/remove admins or moderators, edit the admins list in the config.<br>
-Read the description in the template to find out more about the roles.<br>
-The example snippet shows how to add an admin, a manager and a moderator.<br>
-```json
-    ...
-    "admins": [
-        {
-            "userId": "FunkyDude",
-            "userLevel": "admin",
-            "password": "admin"
-        },
-        {
-            "userId": "the-discord-dude",
-            "userLevel": "manage",
-            "password": "somecoolpassword"
-        },
-        {
-            "userId": "InternDude",
-            "userLevel": "moderate",
-            "password": "somoderatormuchwow"
-        }
-    ],
-    ...
-```
-
-<br><a name="guide-discord-token"></a>
-### Discord Token <hr>  
-
-To obtain a discord bot token, follow the steps at: https://www.writebots.com/discord-bot-token/#Generating_Your_Token_Step-by-Step  
-
-In a nutshell:
-* login to the discord dev console: https://discordapp.com/developers/applications/
-* Click on "New Application"
-* Enter a application/bot name
-* (Optional) Select an icon and enter a short description for your bot
-* In the left menu, select "Bot"
-* Click "Add Bot" and confirm
-* Scroll down and enable the "MESSAGE CONTENT INTENT" (allows the bot to parse the messages)
-* Under "Token" copy the token by clicking on "Copy" or reveal value and copy the text
-* paste the token inside the config file like so:
-```json
-"discordBotToken": "your-token.goes.here",
-```
-
-<br><a name="guide-discord-channels"></a>
-### Discord Channels <hr>
-
-To add/remove discord channels, edit the discordChannels list in the config.<br>
-Read the description in the template to find out more about the channel types.<br>
-The following example adds a channel for commands and one for rcon messages<br>
-```json
-...
-"discordChannels": [
-  {
-      "channel": "main-server-commands",
-      "mode": "admin"
-  },
-  {
-      "channel": "main-server-rcon",
-      "mode": "rcon"
-  }
-],
-...
-```
-
-<br><a name="guide-add-local-mods"></a>
-### Adding local / manually installed mods <hr>  
-
-Local mods are mods which you manually install and update. The server manager will only add them to the server startup parameters.<br>
-Example:<br>
-```json
-"localMods": [
-  "@MyAwesomeMod",
-  "path/to/my/@OtherAwesomeMod",
-],
-```
-
-<br><a name="guide-add-workshop-mods"></a>
-### Adding workshop mods <hr>  
-
-Workshop mods will be downloaded and updated everytime the server restarts (if not configured otherwise).<br>
-The steamWsMods property specifies a list of workshop mods to download.<br>
-There are two possible syntaxes: <br>
-
-```json
-"steamWsMods": [
-  "1559212036",
-  "1565871491"
-],
-
-```
-
-or
-
-```json
-"steamWsMods": [
-  {
-    "workshopId": "1559212036",
-    "name": "CF"
-  },
-  {
-    "workshopId": "1565871491",
-    "name": "BuilderItems"
-  }
-],
-```
-
-Hint: The name of the mod is only there to make the config more readable. You can enter whatever you want.<br>
-Hint: You can mix the syntaxes<br>
-
-<br><a name="guide-change-server-name-password"></a>
-### Changing the server name / password / admin password <hr>  
-
-* Open the `server-manager.json`
-* find the `serverCfg` entry
-* within this entry:
-  * change the `hostname` property to change the server name
-  * change the `password` property to change the server's password
-  * change the `passwordAdmin` property to change the server's admin password
-
-<br><a name="guide-change-server-port"></a>
-### Changing the server port <hr>  
-
-You might need to host your server on another port, because you want to host multiple servers on the same machine  
-or whatever the reason might be.<br>
-
-HowTo:<br>
-* Open the `server-manager.json`
-* find the `serverPort` property and change it to the desired port
-* if you want to run multiple servers
-  * find the `serverCfg` entry
-  * in the this entry change the `steamQueryPort` property to the value of: `serverPort` + 3
-
-
-
-<br><a name="guide-add-events"></a>
-### Adding events <hr>  
-
-Events are used to do tasks that are occurring at specific points in time.<br>
-Typical examples would be regular server restarts and global messages to promote the server's discord.<br>
-The following example shows exactly this.<br>
-It is scheduling:
-* a restart every 4 hours
-* global messages every 15 minutes
-
-The scheduling pattern is the CRON pattern.<br>
-There are free websites to generate these peatterns pretty easily:
-* [CronTab.guru](https://crontab.guru/)
-* [CronJob.xyz](https://cronjob.xyz/)
-
-For more details see the description in the `server-manager.json` itself.<br>
-
-Example:<br>
-```json
-...
-"events": [
+  "admins": [
     {
-        "name": "Restart every 4 hours",
-        "type": "restart",
-        "cron": "0 0/4 * * *"
+      "userId": "server-admin",
+      "userLevel": "admin",
+      "password": "REPLACE_WITH_A_UNIQUE_STRONG_PASSWORD"
     },
     {
-        "name": "Some Message",
-        "type": "message",
-        "cron": "0/15 * * * *",
-        "params": [
-            "Hello world"
-        ]
+      "userId": "viewer",
+      "userLevel": "view",
+      "password": "REPLACE_WITH_ANOTHER_UNIQUE_PASSWORD"
     }
-],
-...
+  ]
+}
 ```
 
-<br><a name="guide-add-hooks"></a>
-### Adding hooks <hr>  
+Roles are `admin`, `manage`, `moderate` and `view`. Assign only the access each user needs. For multiple instances, use distinct game, query, RCon and web ports and separate directories.
 
-Hooks can be used to trigger external scripts or programs on certain events.  
-This can be useful to so manual configuration or other custom stuff.
-
-Possible hook types are:
-
-* beforeStart - triggered right before server start
-* missionChanged - triggered after the mission files were changed (i.e. types editor save)
-
-In the server manager config add a hook object to the hooks array like so:  
+### Mods
 
 ```json
-...
-"hooks": [
-  {
-    "type": "beforeStart",
-    "program": "path/to/your/script.bat"
-  }
-],
-...
+{
+  "localMods": ["@MyLocalMod"],
+  "steamWsMods": [
+    "1559212036",
+    {
+      "workshopId": "1565871491",
+      "name": "BuilderItems"
+    }
+  ],
+  "steamWsServerMods": []
+}
 ```
 
-<br><a name="linux-server"></a>  
-## Linux Server <hr>
+Verify Workshop IDs, mod dependencies, licensing and load order for your chosen DayZ version. Local mods are maintained manually. Server and mod update checks can be controlled using the generated configuration.
 
-The manager was tested on Ubuntu 22 (latest).
-Other up2date debian variants should work as well.
-<br>
-The DayZServer only works on x86 platforms, ARM is NOT supported!
-<br>
-The manager can be run via the binary (recommended) or docker.<br>
-The main downside when run with docker:  
-If the manager crashes or shuts down, your dayz server will also be shut down.
+### Scheduled events and hooks
 
-### Binary
-
-(the commands below might be needed to be run as root/with sudo)
-
-1. Install  the required libs for dayz and steamcmd
-  ```sh
-  apt-get install libcap-dev lib32gcc-s1 libcurl4  libcurl4-openssl-dev
-  ```
-2. Create a user for the server (highly recommended for security reasons)
-   The user should have the home directory set to where the server files will reside
-   Replace `/dayz` with the directory you want your server to be in, but make sure its already created
-  ```sh
-    useradd --system -m -d /dayz -s /bin/bash dayz
-    chown dayz:dayz /dayz
-  ```
-3. Download and extract the latest linux release from the releases page
-4. Setup the manager files
-  4.1. Copy the `dayz-server-manager` binary to your `/dayz` directory
-  4.2. Copy the `server-manager-template.json` to the `/dayz`
-  4.3. Rename the `server-manager-template.json` to the `server-manager.json`
-  4.4. Edit the `server-manager.json` with a text editor to fit your needs
-       (Make sure its valid json. Its recommended to use VSCode for editing and set the file type to jsonc / json with comments)
-
-5. Switch to the `/dayz` dir
-   ```sh
-   cd /dayz
-   ```
-6. Make the binary executable and owned by the dayz user
-   ```sh
-   chown dayz:dayz dayz-server-manager
-   chmod +x dayz-server-manager
-   ```
-7. Switch to the dayz user
-   ```sh
-   su dayz
-   ```
-8. Run the manager
-   ```sh
-   ./dayz-server-manager
-   ```
-
-#### Creating a daemon / service
-
-1. Create the service file `/etc/systemd/system/dayz-server-manager.service`
-    ```sh
-    [Unit]
-    Description=DayZ Server Manager
-    Wants=network-online.target
-    After=syslog.target network.target nss-lookup.target network-online.target
-
-    [Service]
-    ExecStart=/dayz/dayz-server-manager
-    WorkingDirectory=/dayz/
-    LimitNOFILE=100000
-    KillMode=process
-    ExecReload=/bin/kill -s HUP $MAINPID
-    ExecStop=/bin/kill -s INT $MAINPID
-    User=dayz
-    Group=users
-    Restart=on-failure
-    RestartSec=5s
-
-    [Install]
-    WantedBy=multi-user.target
-    ```
-2. Daemon realod and enable the service
-   ```sh
-   systemctl daemon-reload
-   service dayz-server-manager enable
-   ```
-3. Start the service
-   ```sh
-   service dayz-server-manager start
-   ```
-4. Check the service status
-   ```sh
-   service dayz-server-manager status
-   ```
-
-### Docker
-
-The manager is also published as a docker image:  
-`ghcr.io/mr-guard/dayz-server-manager:latest`
-<br>
-If you run the manager inside docker, the dayz server will also start in the same container.
-If you stop the manager, the dayz server will stop as well.
-
-How-To:
-
-1. Create a directory for your server and make sure its accessible
-   ```sh
-   mkdir /dayz
-   chmod 777 /dayz
-   ```
-
-2. Copy your `server-manager.json` inside that dir
-
-3. Copy the `docker-compose.yml` from the repository to that dir.
-
-4. Start the server manager:
-   ```sh
-   docker compose up -d
-   ```
-
-You can run the image without compose, but you will need to figure that out on your own...
-
-<br><a name="steam-cmd"></a>
-## SteamCMD <hr>  
-
-The server manager tries to automate every required installation step of the server.  
-However, the DayZ Server and the DayZ Workshop Mods cannot be installed without an account which owns (only for workshop mods) DayZ (the full game).  
-In order to login to your account, you have to provide your steam credentials in the configuration file.  
-This is only needed ONCE, since SteamCMD caches your session. (If the cache is invalidated, you will need to provide it again)  
-Your password will not be used for anything else. In fact, it is even hidden in the logs.  
-Still, it is recommended that you create an account which owns only DayZ.    
-
-If you are really paranoid about pasting your password somewhere, or you use steam guard:  
-* You can start the manager once and wait until the login failed.
-* At this point you can manually login to the SteamCMD once, so the session gets cached.
-* You still need to provide the account name, otherwise a new session will be started.
-  
-
-<br><a name="todo"></a>
-## Planned features / TODOs <hr>  
-
-* Provide self generated/signed certificates for HTTPS
-* More script hooks
-* Custom discord commands
-* Examples and integration scripts for Workbench (for mod Development)
-
-<br><a name="folder-layout"></a>  
-## Default Folder Layout <hr>  
-
-```
--- server-manager.json
--- DayZServer // contains the server installation
------ profiles // contains the server logs (rpt, ADM, ...) and battleye folder
------ serverDZ.cfg // server name, password, player count, ...
------ .. // other files, workshop mods will also be linked to this folder
--- SteamCMD
------ steamcmd.exe
------ ..
--- Workshop // contains the actual workshop mods
--- STEAM_GUARD_CODE // Optional text file. Containing only your steam guard code. will be deleted after usage. See Known Issues / Limitations for more details.
--- SERVER_LOCK // Optional file. If exists server restarts will be skipped
+```json
+{
+  "events": [
+    {
+      "name": "Restart every four hours",
+      "type": "restart",
+      "cron": "0 */4 * * *"
+    },
+    {
+      "name": "Welcome message",
+      "type": "message",
+      "cron": "*/15 * * * *",
+      "params": ["Welcome to our DayZ server!"]
+    }
+  ],
+  "hooks": [
+    {
+      "type": "beforeStart",
+      "program": "C:/DayZ-Scripts/prepare-server.bat"
+    }
+  ]
+}
 ```
 
-You can, however, change these paths to fit your needs
+Supported hook types include `beforeStart`, `afterStart` and `missionChanged`. Run only trusted scripts. Test scheduled tasks before enabling them on production.
 
-<br><a name="technical-details"></a>  
-## Technical Details <hr>  
+### Discord
 
-The server manager is a self contained NodeJS-App written in TypeScript and packaged with pkg.  
-You DON'T need to install NodeJS or anything else.  
-Everything you need is contained in the single executable (exe).  
-However, due to that the exe is around 90MB in size.  
-This tool makes use of the windows commandline tools (namely netsh and wmic) or the linux cli tools and procfs to determine installation requirements and the state of the server.  
-It is recommended NOT to use an elevated user for running it.
+Create a bot in the [Discord Developer Portal](https://discord.com/developers/applications), configure the message content intent as required, and store the bot token privately in `discordBotToken`. Example channel settings:
 
-<br><a name="security"></a>  
-## Security <hr>
-
-<br><a name="security-discord"></a>
-### Discord <hr>  
-
-The security model of the discord bot is based on the fact that discord gamer tags (name#number) ARE unique.<br>
-We do not need to know/check actual account ids.<br>
-If a user is able to post messages with a authorized gamer tag,<br>
-it means that the user is actually logged in to the authorized account.<br>
-
-<br><a name="security-web"></a>  
-### WebUI and REST API Security <hr>
-
-The UI and API are secured by basic auth.<br>
-This should be "good enough" for this use case.<br>
-However, be advised that if the UI or API are served to the (public) internet,<br>
-the login info is not encrypted because the manager is served via HTTP.
-<br><br>
-To protect the UI and API from being intercepted/tampered with,<br>
-you should consider using a reverse proxy (such as nginx) with a valid SSL Certificate on the same server<br>
-(this might already be the case if you host a website).<br>
-This way the traffic is handled securely until terminated at the reverse proxy.<br>
-  
-<br><a name="limitations"></a>  
-## Known Issues / Limitations <hr>  
-
-* SteamCMD asks for code every time:
-  * The integration with SteamCMD requires SteamGuard to be set to email code or deactivated in order for the code to be cached.
-  * Steam Mobile Authenticator cannot be cached by SteamCMD.
-
-<br>
-
-* SteamCMD Timeouts:
-  * SteamCMD sometimes fails to download large mods (usually > 1GB)
-  * this depends on your hardware and the network
-  * steamcmd CANNOT be configured to use a timeout greater than 300 seconds
-  * the server-manager expects failures like that and retries mod downloads respectively
-
-<br>
-
-* SteamCMD Rate-Limit:
-  * The SteamCMD rate limit might occur if you download many mods at once (i.e. first setup)
-  * You will see an error that includes status code = 5 or rate limit
-  * this is nothing bad.. you are not banned.. you just need to wait some time and retry
-  * the manager already tries to downloads mods in batches to prevent this by default, but sometimes thats not enough
-
-<br>
-
-* Apparently the steam cmd reverts changes to the default mission `dayzOffline.ChernarusPlus` when validating the isntallation..
-* to prevent this simply add your own mission  
-  * simply copy `dayzOffline.chernarusplus` and rename it to `dayz.chernarusplus` (or something else)
-  * change the `server-manager.json` - `serverCfg` - `Missions` - `DayZ` - `template` to `dayz.chernarusplus`
-
-<br>
-
-* Copied mods / More Disk Usage
-  * By default the manager copies mods to the server directory instead of linking them (can be configured)
-    * Otherwise the SteamCMD could not update mods while the server is running (disables manual mod updates)
-  * Mods are only copied if their content has been changed which further improves server startup time
-
-<br>
-
-* Process State:
-  * since the dayz server is immediately detached after starting, we cannot determine the processid (PID) of it
-  * because of this the manager queries all running processes via wmic and determines the server process by executable path
-  * wmic can be a very CPU demanding tool and because of this the check interval should be a bit longer
-  
-  * a small sidenote: if server crashes with a popup, it is still detected as running. To prevent this windows error reporting must be disabled
-
-<br>
-
-* AntiVirus:
-  * some antiviruses may block certain functions of this app (probably the calls to wmic or netsh)
-  * this is just a guess and I personally haven't had any issues yet
-
-<br>
-
-* This app has been tested but is very complex
-  * if you have any issues please report them to get them fixed
-
-
-<br><a name="development"></a>  
-## Development <hr>
-
-To work on the server manager, the nodejs runtime (v14) must be installed and the node extensions must be compiled locally.  
-To do this, you will need a C++ compiler:
-
-Windows:
-```
-choco install python python2 -y
-choco install visualstudio2019buildtools -y
-choco install visualstudio2019-workload-vctools -y
+```json
+{
+  "discordChannels": [
+    { "channel": "server-commands", "mode": "admin" },
+    { "channel": "server-rcon", "mode": "rcon" }
+  ]
+}
 ```
 
-Linux:
-```
-apt-get install -y make python3 python2 build-essential
-```
+Restrict administrative channels to trusted moderators. Keep bot permissions minimal and rotate exposed tokens. Do not rely on Discord display names as a unique identity or security boundary.
 
-When the tools are installed, clone the repository and run `npm ci`.
+### Default folder layout
 
-When everything is installed, you can start the manager by running:
-
-CLI mode:
-```
-npm run start
-```
-
-Packed mode:
-```
-npm run startPacked
+```text
+dayz-server-manager.exe
+server-manager.json
+DayZServer/
+  profiles/
+  serverDZ.cfg
+SteamCMD/
+Workshop/
+STEAM_GUARD_CODE    (optional, sensitive)
+SERVER_LOCK         (optional restart lock)
 ```
 
-<br><a name="disclaimer"></a>  
-## Disclaimer <hr>
+Paths can be customized in the generated configuration.
 
-### NO WARRANTY / GUARANTEE RESPONSIBILITY
+## SteamCMD
 
-By using the software and/or thw source code you agree that the authors CAN NOT be held responsible for any damages caused by the software and/or the source code.
+Keep Steam Guard enabled. SteamCMD may require interactive authentication or a new verification code when its cached session expires. Never weaken account security just to automate updates. Use a dedicated account where appropriate, keep credentials out of public logs and Git commits, and follow the authentication prompts.
 
+Large downloads and rate limits may require retries. If an update fails, inspect the logs before attempting another start. Keep backups of customized mission files: Steam validation can replace default mission content.
+
+## Linux and Docker
+
+The upstream project includes Linux and Docker support. **R5 currently publishes a Windows x64 beta only.** The Linux filename-handling patch is included in the source, but Linux runtime and Docker compatibility have not been validated for R5.
+
+The [original documentation](https://github.com/mr-guard/dayz-server-manager/blob/c1f376fb9e243ed516e08fa49e7dfc0ec09b1e65/README.md) remains available for historical Linux setup, service configuration and Docker examples. Those instructions and upstream packages are not R5 releases. Some advice is outdated: do not disable Steam Guard, use world-writable permissions, or run the manager as root unnecessarily.
+
+## Security
+
+- Keep the web interface on loopback or a trusted private network. The built-in web interface uses HTTP Basic authentication, which does not encrypt credentials.
+- For remote access, use a trusted VPN or an authenticated HTTPS reverse proxy with appropriate network restrictions. Do not expose the raw HTTP API, RCon or in-game API directly to the public internet.
+- Use unique strong passwords for the manager, game administrator and RCon, and keep Steam credentials and Discord tokens private.
+- Run with least privilege. Restrict filesystem access to the configuration, databases and backups. Do not publish configuration files or authentication secrets.
+- R5 bundles Node.js 16, which is end-of-life. A supported runtime migration is still needed before recommending this software for internet-facing production use.
+
+## Known limitations
+
+- Live DayZ 1.29 startup, SteamCMD/Workshop updates, player counts, dashboard map reporting and Expansion compatibility still need acceptance tests.
+- Legacy Expansion reporting is disabled by default. Enable `ingameReportExpansionCompat` only after confirming compatibility with your installed Expansion version. If the bundled reporting mod causes problems, `ingameReportEnabled: false` can be used to disable it, at the cost of in-game reporting features.
+- Linux and Docker R5 binaries have not been published.
+- The application is unsigned and includes an outdated runtime.
+- Passing automated tests and a clean launch does not guarantee every server configuration or third-party mod works.
+
+## Development
+
+Use the R5 development branch or the published source tag, not the original master code, to reproduce R5. The verified Windows build uses Node.js 16.20.2, Python 3.11, Visual Studio C++ build tools, Git Bash and Mikero PBO tools. These are legacy build requirements, not a recommendation to use Node.js 16 in new projects.
+
+```sh
+git clone -b datapro-r5-beta https://github.com/EliHagage/dayz-server-manager.git
+cd dayz-server-manager
+npm ci
+npm run generator
+npm run build:tsc
+npx --no-install mocha --exit --reporter spec
+npm run build
+npm run pack:windows
+```
+
+The complete build includes UI compilation and PBO packaging. See the [verified CI workflow](https://github.com/EliHagage/dayz-server-manager/blob/datapro-r5-beta/.github/workflows/datapro-validation.yml) for environment setup.
+
+## Support and license
+
+Report reproducible bugs on [our GitHub Issues page](https://github.com/EliHagage/dayz-server-manager/issues). Include the manager version, operating system, DayZ version, affected mods, reproduction steps and relevant sanitized logs. Never include Steam passwords, authentication codes, Discord tokens, RCon passwords or private configuration secrets.
+
+The software is provided free of charge under the [MIT license](LICENSE), without warranty. Original work by [mr-guard and contributors](https://github.com/mr-guard/dayz-server-manager); DataPro maintenance and compatibility repairs are provided through this fork.
+
+The original full README and historical examples remain available [here](https://github.com/mr-guard/dayz-server-manager/blob/c1f376fb9e243ed516e08fa49e7dfc0ec09b1e65/README.md). The published beta and its release notes take precedence over outdated instructions.
