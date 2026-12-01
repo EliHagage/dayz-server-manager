@@ -1,8 +1,10 @@
-name: R5.1 PayPal beta build and publish
+name: DataPro validation
 on:
   push:
     branches:
-      - 'maintenance/r5-paypal'
+      - master
+      - 'datapro/**'
+      - 'integration/**'
   workflow_dispatch:
 concurrency:
   group: datapro-validation-${{ github.ref }}
@@ -119,44 +121,3 @@ jobs:
           if (Get-ChildItem $root -Filter 'manager-*-dump-*.log') { throw 'Manager exception dump detected' }
           Write-Host 'PASS: packaged executable launches, help works, initial configuration generated'
           Remove-Item $root -Recurse -Force
-
-  publish:
-    needs: [windows, smoke]
-    if: github.ref == 'refs/heads/maintenance/r5-paypal'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: EliHagage/dayz-server-manager
-      TAG: datapro-r5.1-beta
-      SOURCE_SHA: ${{ github.sha }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-candidate
-          path: candidate
-      - name: Verify checksum and publish R5.1 beta
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd candidate
-          sha256sum --check server-manager-windows-candidate.zip.sha256
-          if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
-            echo 'Release already exists; refusing to replace existing assets.'
-            exit 1
-          fi
-          cat > release-notes.md <<'EOF'
-          ## DataPro R5.1 — PayPal support update (Windows x64 beta)
-
-          Based on the tested R5 beta source. Adds voluntary personal PayPal.Me support buttons to the header, footer, login and error pages. No R6 watcher, map or game compatibility changes are included. Original R5 remains available for rollback.
-
-          Support link: https://www.paypal.com/paypalme/LionOfIsrael880?country.x=CA&locale.x=en_US
-
-          Build, backend tests, package checksum and clean Windows executable smoke tests must pass before this beta is published. Live DayZ and browser acceptance are still outstanding. Node.js 16 is end-of-life; do not expose the manager directly to the internet. The executable is unsigned. Back up your configuration and game data and test in a separate directory before replacing an existing installation.
-
-          See RELEASE-CANDIDATE.md for existing R5 limitations and installation guidance.
-          EOF
-          printf '\nBuild and smoke test: https://github.com/%s/actions/runs/%s\n' "$GH_REPO" "$GITHUB_RUN_ID" >> release-notes.md
-          gh release create "$TAG" server-manager-windows-candidate.zip server-manager-windows-candidate.zip.sha256 --repo "$GH_REPO" --target "$SOURCE_SHA" --title "DataPro DayZ Server Manager R5.1 (PayPal Beta)" --notes-file release-notes.md --prerelease
