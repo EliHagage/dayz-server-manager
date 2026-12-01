@@ -253,6 +253,13 @@ describe('Test class ProcessesSpawner', () => {
         injector.register(InjectionTokens.pty, { useValue: nodePty });
     });
 
+    it('ProcessesSpawner-missing executable reports failure', async () => {
+        const processes = injector.resolve(ProcessSpawner);
+        const result = await processes.spawnForOutput('dzsm-nonexistent-executable-r2-test', [], { dontThrow: true });
+        expect(result.status).to.not.equal(0);
+        await expect(processes.spawnForOutput('dzsm-nonexistent-executable-r2-test', [])).to.be.rejected;
+    });
+
     it('ProcessesSpawner-spawnForOutput-fail', async () => {
         const processes = injector.resolve(ProcessSpawner);
         const resultErr = await processes.spawnForOutput(
@@ -397,6 +404,16 @@ describe('Test class Processes', () => {
         );
 
         expect(processes.getProcessCPUUsage(result[0], result[0])).to.equal(0);
+    });
+
+    it('Processes-CPU usage compares the previous sample', () => {
+        const processes = injector.resolve(Processes);
+        const prev = Object.assign(new ProcessEntry(), { UserModeTime: '1000000', KernelModeTime: '0' });
+        const current = Object.assign(new ProcessEntry(), { UserModeTime: '6000000', KernelModeTime: '0' });
+        const uptime = sinon.stub(processes, 'getProcessUptime');
+        uptime.withArgs(prev).returns(1000);
+        uptime.withArgs(current).returns(2000);
+        expect(processes.getProcessCPUUsage(current, prev)).to.equal(Math.round(50 / Math.max(os.cpus().length, 1)));
     });
 
     it('Processes-killProcess', async () => {
