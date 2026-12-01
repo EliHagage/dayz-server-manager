@@ -406,9 +406,10 @@ describe('Test class Monitor', () => {
         
         // register a listener
         let listenerCalled = false;
+        let previousState: ServerState;
         const stateListener = eventBus.on(
             InternalEventTypes.MONITOR_STATE_CHANGE,
-            async (s) => listenerCalled = true,
+            async (s, prev) => { listenerCalled = true; previousState = prev; },
         );
 
         // trigger change
@@ -419,6 +420,7 @@ describe('Test class Monitor', () => {
 
         expect(monitor.serverState).to.equal(ServerState.STOPPED);
         expect(listenerCalled).to.be.true;
+        expect(previousState).to.equal(ServerState.STARTED);
 
         // test correct removal
         listenerCalled = false;
@@ -441,6 +443,14 @@ describe('Test class Monitor', () => {
 
         expect(monitor['$internalServerState']).to.equal(ServerState.STOPPING);
         expect(serverStarter.killServer.callCount).to.equal(1);
+    });
+
+    it('Monitor-failed shutdown restores running state', async () => {
+        const monitor = injector.resolve(Monitor);
+        monitor['$internalServerState'] = ServerState.STARTED;
+        serverStarter.killServer.resolves(false);
+        expect(await monitor.killServer()).to.be.false;
+        expect(monitor.serverState).to.equal(ServerState.STARTED);
     });
 
     it('Monitor-stuckstate', async () => {
