@@ -14,7 +14,7 @@ DataPro is an independently maintained fork of [DayZ Server Manager by mr-guard 
 
 **[Download for Windows x64 (ZIP, approximately 30.5 MB)](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip)**
 
-[Release notes and all downloads](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta) · [SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip.sha256) · [Beta feedback](https://github.com/EliHagage/dayz-server-manager/pull/1)
+[Release notes and all downloads](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta) · [SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip.sha256) · [Beta feedback](https://github.com/EliHagage/dayz-server-manager/pull/1) · [Bug tracker and fix status](BUG_TRACKER.md)
 
 > **Public beta — December 1, 2026.** The Windows build, all 217 automated backend tests and clean executable smoke tests passed. Live DayZ installation, Workshop updates, DayZ 1.29 compatibility, Expansion reporting and Linux runtime testing are not yet fully verified. Test in a separate installation before using this build on a production server.
 
@@ -41,6 +41,7 @@ DataPro DayZ Server Manager is free and open source. If you find it useful and w
 - [Linux and Docker](#linux-and-docker)
 - [Security](#security)
 - [Known limitations](#known-limitations)
+- [Bug tracker and fix status](BUG_TRACKER.md)
 - [Development](#development)
 - [Support and license](#support-and-license)
 
@@ -307,6 +308,8 @@ npm run pack:windows
 The complete build includes UI compilation and PBO packaging. See the [verified CI workflow](https://github.com/EliHagage/dayz-server-manager/blob/datapro-r5-beta/.github/workflows/datapro-validation.yml) for environment setup.
 
 ## Support and license
+
+See the [public bug tracker](BUG_TRACKER.md) for reported problems, repair status, test evidence and outstanding acceptance tests.
 
 For now, report reproducible beta bugs in the [R5 feedback pull request](https://github.com/EliHagage/dayz-server-manager/pull/1). The fork's Issues tab is currently disabled. Include the manager version, operating system, DayZ version, affected mods, reproduction steps and relevant sanitized logs. Never include Steam passwords, authentication codes, Discord tokens, RCon passwords or private configuration secrets.
 
