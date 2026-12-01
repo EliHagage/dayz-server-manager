@@ -24,7 +24,9 @@ The default branch (`master`) now contains the R5 beta source. The published bin
 
 DataPro DayZ Server Manager is free and open source. If you find it useful and would like to support continued development, bug fixes and testing, voluntary contributions are appreciated.
 
-**[Support via PayPal](https://www.paypal.com/ca/digital-wallet/send-receive-money/send-money)**
+**[Support via PayPal.Me](https://www.paypal.me/LionOfIsrael880)**
+
+Alternatively, [send money through PayPal](https://www.paypal.com/ca/digital-wallet/send-receive-money/send-money) using the email below.
 
 Sign in to PayPal, choose Send & Request, enter **elibond@hotmail.com** as the recipient, verify the recipient and choose the amount. Select the appropriate payment type under PayPal's terms. Contributions are optional and are never required to download or use the software.
 
