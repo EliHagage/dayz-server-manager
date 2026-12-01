@@ -13,8 +13,6 @@ class SyberiaDatabaseCallback: RestCallback
 
 	override void OnSuccess(string data, int dataSize)
 	{
-		#ifdef DZSM_DEBUG
-		#endif
 
 		if (data.Length() > 0 && data.Get(0) == "[")
 		{
@@ -63,8 +61,6 @@ modded class Database
 		RestContext restContext = GetRestApi().GetRestContext(apiOptions.host);
 		restContext.SetHeader("text/plain");
 		string responseData = restContext.POST_now("/" + databaseName + "/query?key=" + apiOptions.key, queryText);
-		#ifdef DZSM_DEBUG
-		#endif
 		if (responseData.Length() > 0 && responseData.Get(0) == "[")
 		{
 			response = new DatabaseResponse(responseData);
@@ -113,8 +109,6 @@ modded class Database
 
 		string responseData = restContext.POST_now("/" + databaseName + "/transaction?key=" + apiOptions.key, queryText);
 
-		#ifdef DZSM_DEBUG
-		#endif
 
 		if (responseData.Length() > 0 && responseData.Get(0) == "[")
 		{
