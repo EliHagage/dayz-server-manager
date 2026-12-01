@@ -14,7 +14,7 @@ DataPro is an independently maintained fork of [DayZ Server Manager by mr-guard 
 
 **[Download for Windows x64 (ZIP, approximately 30.5 MB)](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip)**
 
-[Release notes and all downloads](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta) · [SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip.sha256) · [Report an issue](https://github.com/EliHagage/dayz-server-manager/issues)
+[Release notes and all downloads](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta) · [SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip.sha256) · [Beta feedback](https://github.com/EliHagage/dayz-server-manager/pull/1)
 
 > **Public beta — December 1, 2026.** The Windows build, all 217 automated backend tests and clean executable smoke tests passed. Live DayZ installation, Workshop updates, DayZ 1.29 compatibility, Expansion reporting and Linux runtime testing are not yet fully verified. Test in a separate installation before using this build on a production server.
 
@@ -299,7 +299,7 @@ The complete build includes UI compilation and PBO packaging. See the [verified 
 
 ## Support and license
 
-Report reproducible bugs on [our GitHub Issues page](https://github.com/EliHagage/dayz-server-manager/issues). Include the manager version, operating system, DayZ version, affected mods, reproduction steps and relevant sanitized logs. Never include Steam passwords, authentication codes, Discord tokens, RCon passwords or private configuration secrets.
+For now, report reproducible beta bugs in the [R5 feedback pull request](https://github.com/EliHagage/dayz-server-manager/pull/1). The fork's Issues tab is currently disabled. Include the manager version, operating system, DayZ version, affected mods, reproduction steps and relevant sanitized logs. Never include Steam passwords, authentication codes, Discord tokens, RCon passwords or private configuration secrets.
 
 The software is provided free of charge under the [MIT license](LICENSE), without warranty. Original work by [mr-guard and contributors](https://github.com/mr-guard/dayz-server-manager); DataPro maintenance and compatibility repairs are provided through this fork.
 
