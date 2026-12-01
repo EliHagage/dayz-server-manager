@@ -53,15 +53,32 @@ export class MissionFiles extends IService {
             return basePath;
         }
         const totalPath = this.paths.resolve(basePath, normalizedSubPath);
+        const relativePath = path.relative(basePath, totalPath);
         if (
-            !totalPath.startsWith(basePath)
-            || totalPath.includes('..')
+            relativePath === '..' || relativePath.startsWith('..' + path.sep)
+            || path.isAbsolute(relativePath)
             || totalPath.includes('\0')
         ) {
             this.log.log(LogLevel.WARN, `Detected potential path traversal attack! Requested path: "${totalPath}" evaluted from "${subPath.join('/')}"`);
             return undefined;
         }
-        return totalPath;
+        // Linux DayZ distributions often lowercase mission filenames.
+        // Prefer the exact spelling, otherwise accept one unambiguous existing
+        // match. Use the resolved spelling for writes too, avoiding duplicate XML.
+        let resolved = basePath;
+        for (const segment of relativePath.split(path.sep).filter(Boolean)) {
+            let next = path.join(resolved, segment);
+            if (!this.fs.existsSync(next) && this.fs.existsSync(resolved)) {
+                const entries = await this.fs.promises.readdir(resolved);
+                const matches = entries.filter((entry) => entry.toLowerCase() === segment.toLowerCase());
+                if (matches.length > 1) {
+                    throw new Error(`Ambiguous filename casing: ${segment}`);
+                }
+                if (matches.length === 1) next = path.join(resolved, matches[0]);
+            }
+            resolved = next;
+        }
+        return resolved;
     }
 
     private async readFile(filePath: string): Promise<string> {
