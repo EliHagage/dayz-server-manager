@@ -43,6 +43,7 @@ DataPro DayZ Server Manager is free and open source. If you find it useful and w
 - [Known limitations](#known-limitations)
 - [Bug tracker and fix status](BUG_TRACKER.md)
 - [Development](#development)
+- [Contributors and Credits](#contributors-and-credits)
 - [Support and license](#support-and-license)
 
 ## What's new in R5
@@ -306,6 +307,17 @@ npm run pack:windows
 ```
 
 The complete build includes UI compilation and PBO packaging. See the [verified CI workflow](https://github.com/EliHagage/dayz-server-manager/blob/datapro-r5-beta/.github/workflows/datapro-validation.yml) for environment setup.
+
+## Contributors and Credits
+
+DataPro DayZ Server Manager builds on the work of the original open-source project. We thank everyone who has helped develop, test and improve it.
+
+- **[mr-guard](https://github.com/mr-guard)** — original project creator and developer.
+- **[GameAreaCZ](https://github.com/GameAreaCZ)** — historical server startup contribution ([upstream pull request #178](https://github.com/mr-guard/dayz-server-manager/pull/178)).
+- **[EliHagage / DataPro](https://github.com/EliHagage)** — fork owner, ongoing maintenance, compatibility fixes and Windows beta distribution.
+- **Community contributors and testers** — thank you for bug reports, suggestions and testing.
+
+See the [original project contributor history](https://github.com/mr-guard/dayz-server-manager/graphs/contributors) and [DataPro contributor history](https://github.com/EliHagage/dayz-server-manager/graphs/contributors) for further contributions. This acknowledgment is not an exhaustive list.
 
 ## Support and license
 
