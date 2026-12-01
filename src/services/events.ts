@@ -32,6 +32,7 @@ export class Events extends IStatefulService {
     }
 
     public async start(): Promise<void> {
+        await this.stop();
         for (const event of (this.manager.config.events ?? [])) {
 
             const job = cron.scheduleJob(
@@ -55,6 +56,10 @@ export class Events extends IStatefulService {
                 },
             );
 
+            if (!job || !job.nextInvocation()) {
+                this.log.log(LogLevel.ERROR, `Invalid schedule '${event.name}': ${event.cron}`);
+                continue;
+            }
             this.log.log(
                 LogLevel.INFO,
                 `Scheduled '${event.name}' with pattern: ${event.cron} (Next run: ${job.nextInvocation().toISOString()})`,
