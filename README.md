@@ -22,7 +22,7 @@ R5.1 is now published after successful build and executable smoke checks. It add
 
 > **Public beta — December 1, 2026.** The Windows build, all 217 automated backend tests and clean executable smoke tests passed. Live DayZ installation, Workshop updates, DayZ 1.29 compatibility, Expansion reporting and Linux runtime testing are not yet fully verified. Test in a separate installation before using this build on a production server.
 
-The default branch (`master`) now contains the R5 beta source. The published binary was built from [the R5 release tag](https://github.com/EliHagage/dayz-server-manager/tree/datapro-r5-beta). See the [development branch](https://github.com/EliHagage/dayz-server-manager/tree/datapro/r5-release-prep) and [merged R5 pull request](https://github.com/EliHagage/dayz-server-manager/pull/1) for ongoing work.
+The default branch (`master`) now contains the R5.1 beta application source. The published binary was built from [the R5.1 release tag](https://github.com/EliHagage/dayz-server-manager/tree/datapro-r5.1-beta). Experimental [R6 development](https://github.com/EliHagage/dayz-server-manager/pull/2) remains separate.
 
 ## Support development
 
@@ -299,7 +299,7 @@ The [original documentation](https://github.com/mr-guard/dayz-server-manager/blo
 
 ## Development
 
-Use the published source tag to reproduce the exact R5 build. The default branch (`master`) also contains the R5 source and may receive later updates. The verified Windows build uses Node.js 16.20.2, Python 3.11, Visual Studio C++ build tools, Git Bash and Mikero PBO tools. These are legacy build requirements, not a recommendation to use Node.js 16 in new projects.
+Use the published R5.1 source tag to reproduce the exact R5.1 build. The default branch (`master`) also contains the R5.1 application source and may receive later updates. The verified Windows build uses Node.js 16.20.2, Python 3.11, Visual Studio C++ build tools, Git Bash and Mikero PBO tools. These are legacy build requirements, not a recommendation to use Node.js 16 in new projects.
 
 ```sh
 git clone -b datapro-r5-beta https://github.com/EliHagage/dayz-server-manager.git
