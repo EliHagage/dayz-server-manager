@@ -544,7 +544,8 @@ export class RCON extends IStatefulService {
     }
 
     public async shutdown(): Promise<void> {
-        await this.command('#shutdown');
+        const response = await this.command('#shutdown');
+        if (response == null) throw new Error('RCON shutdown was not acknowledged');
     }
 
     public async global(message: string): Promise<void> {
