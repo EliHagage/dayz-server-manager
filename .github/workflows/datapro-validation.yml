@@ -30,17 +30,28 @@ jobs:
       - name: Compile TypeScript
         run: npm run build:tsc
       - name: Run backend tests
-        run: npx mocha
+        timeout-minutes: 12
+        run: npx --no-install mocha --exit --reporter spec
       - name: Install PBO packaging tool
         uses: arma-actions/mikero-tools@latest
       - name: Build application
         run: npm run build
       - name: Package Windows executable
         run: npm run pack:windows
-      - name: Archive candidate
-        run: Compress-Archive -Path 'build/*' -DestinationPath 'server-manager-windows-candidate.zip'
+      - name: Verify package and archive candidate
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'build/dayz-server-manager.exe')) { throw 'Executable missing' }
+          if ((Get-Item 'build/dayz-server-manager.exe').Length -lt 1MB) { throw 'Executable is unexpectedly small' }
+          Copy-Item LICENSE build/LICENSE
+          Copy-Item RELEASE-CANDIDATE.md build/RELEASE-CANDIDATE.md
+          Compress-Archive -Path 'build/*' -DestinationPath 'server-manager-windows-candidate.zip'
+          $hash = (Get-FileHash 'server-manager-windows-candidate.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  server-manager-windows-candidate.zip" | Set-Content -Encoding ascii 'server-manager-windows-candidate.zip.sha256'
       - uses: actions/upload-artifact@v4
         with:
           name: windows-candidate
-          path: server-manager-windows-candidate.zip
+          path: |
+            server-manager-windows-candidate.zip
+            server-manager-windows-candidate.zip.sha256
           if-no-files-found: error
