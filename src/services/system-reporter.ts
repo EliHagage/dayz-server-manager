@@ -47,14 +47,14 @@ export class SystemReporter extends IService {
 
             let interval = busy + idle;
             let used = busy;
-            if (prevReport?.value?.system?.cpuSpent && prevReport?.value?.system?.uptime) {
-                interval -= prevReport.value.system.uptime;
-                used -= prevReport.value.system.cpuSpent;
+            if (prevReport?.system && prevReport.system.uptime > 0) {
+                interval -= prevReport.system.uptime;
+                used -= prevReport.system.cpuSpent;
             }
 
             const report = new SystemReport();
             report.system = {
-                cpuTotal: Math.round((used / interval) * 100),
+                cpuTotal: interval > 0 ? Math.max(0, Math.min(100, Math.round((used / interval) * 100))) : 0,
                 cpuSpent: busy,
                 uptime: busy + idle,
                 cpuEach: eachCPU,
@@ -69,13 +69,13 @@ export class SystemReporter extends IService {
 
             let processInterval = processUp;
             let processUsed = (processCpu.system + processCpu.user) / 1000000;
-            if (prevReport?.value?.manager?.cpuSpent && prevReport?.value?.manager?.uptime) {
-                processInterval -= prevReport.value.manager.uptime;
-                processUsed -= prevReport.value.manager.cpuSpent;
+            if (prevReport?.manager && prevReport.manager.uptime > 0) {
+                processInterval -= prevReport.manager.uptime;
+                processUsed -= prevReport.manager.cpuSpent / 1000000;
             }
 
             report.manager = {
-                cpuTotal: Math.round((processUsed / processInterval) * 100),
+                cpuTotal: processInterval > 0 ? Math.max(0, Math.round((processUsed / processInterval) * 100)) : 0,
                 cpuSpent: processCpu.system + processCpu.user,
                 uptime: processUp,
                 mem: Math.floor(process.memoryUsage().heapTotal / 1024 / 1024),
