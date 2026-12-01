@@ -44,7 +44,7 @@ export class ServerDetector extends IService {
         }
         return processList
             .map((x) => {
-                if (x.CreationDate) {
+                if (/^\d{14}(?:\.|$)/.test(x.CreationDate)) {
                     const y = x.CreationDate.substr(0, 4);
                     const m = x.CreationDate.substr(4, 2);
                     const d = x.CreationDate.substr(6, 2);
@@ -56,6 +56,9 @@ export class ServerDetector extends IService {
                         // eslint-disable-next-line @typescript-eslint/naming-convention
                         CreationDate: `${y}-${m}-${d} ${hour}:${minute}:${second}`,
                     };
+                }
+                if (/^\d{13}$/.test(x.CreationDate)) {
+                    return { ...x, CreationDate: new Date(Number(x.CreationDate)).toISOString() };
                 }
                 return x;
             });
