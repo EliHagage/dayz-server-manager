@@ -301,6 +301,11 @@ export class WindowsProcessFetcher extends IService implements IProcessFetcher {
                 dontThrow: true,
             },
         );
+        // WMIC is optional on modern Windows. A failed process query must
+        // never be interpreted as a stopped server by the watchdog.
+        if (result.status !== 0 || !result.stdout.trim()) {
+            return this.getCimProcessList(exeName);
+        }
         const procs: ProcessEntry[] = [];
         if (result.stdout) {
             procs.push(
@@ -326,6 +331,41 @@ export class WindowsProcessFetcher extends IService implements IProcessFetcher {
             );
         }
         return procs;
+    }
+
+    private async getCimProcessList(exeName?: string): Promise<ProcessEntry[]> {
+        const script = [
+            "$ErrorActionPreference = 'Stop'",
+            '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)',
+            '$items = @(Get-CimInstance Win32_Process | ForEach-Object {',
+            '  [pscustomobject]@{',
+            '    Name = [string]$_.Name; ProcessId = [string]$_.ProcessId;',
+            '    ExecutablePath = [string]$_.ExecutablePath; CommandLine = [string]$_.CommandLine;',
+            '    PrivatePageCount = [string]$_.PrivatePageCount;',
+            '    CreationDate = if ($_.CreationDate) { $_.CreationDate.ToString("o") } else { "" };',
+            '    UserModeTime = [string]$_.UserModeTime; KernelModeTime = [string]$_.KernelModeTime',
+            '  }',
+            '})',
+            'ConvertTo-Json -InputObject $items -Compress -Depth 3',
+        ].join('\n');
+        const result = await this.spawner.spawnForOutput(
+            'powershell.exe',
+            ['-NoProfile', '-NonInteractive', '-Command', script],
+            { dontThrow: true },
+        );
+        if (result.status !== 0 || !result.stdout.trim()) {
+            throw new Error('Windows process detection failed (WMIC and CIM). Server state is unknown.');
+        }
+        const rows = JSON.parse(result.stdout);
+        if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object' || typeof row.ProcessId !== 'string' || !row.ProcessId)) {
+            throw new Error('Invalid CIM process list. Server state is unknown.');
+        }
+        const processes: ProcessEntry[] = rows.map((row) => merge(new ProcessEntry(), row));
+        const name = exeName?.split(/[\\/]/).pop()?.toLowerCase();
+        if (name && processes.some((row) => row.Name?.toLowerCase() === name && !row.ExecutablePath)) {
+            throw new Error('Cannot read a matching process path. Server state is unknown.');
+        }
+        return processes.filter((row) => !exeName || this.paths.samePath(row.ExecutablePath, exeName));
     }
 
 }
