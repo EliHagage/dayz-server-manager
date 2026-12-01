@@ -342,8 +342,8 @@ export class SteamCMD extends IService {
                     cwd: this.manager.config?.steamCmdPath,
                     stdio: [
                         'inherit', // inherit stdin to enable input of password / steam guard code
-                        'inherit',
-                        'inherit',
+                        'pipe',
+                        'pipe',
                     ],
                 },
                 pty: this.execMode === 'pty',
@@ -374,7 +374,7 @@ export class SteamCMD extends IService {
                             ) {
                                 this.log.log(LogLevel.IMPORTANT, 'STEAM GUARD DETECTED!');
                                 this.log.log(LogLevel.IMPORTANT, '');
-                                this.log.log(LogLevel.IMPORTANT, 'It is recommended to create a separate steam account with copy of DayZ and have SteamGuard set to Email-Code or Deactivated (Mobile Authenticator Code needs to be entered EVERY TIME, Email Code is saved)');
+                                this.log.log(LogLevel.IMPORTANT, 'Use a dedicated Steam account with DayZ and keep Steam Guard enabled. Complete the requested authentication in the console.');
                                 this.log.log(LogLevel.IMPORTANT, 'Otherwise the server manager might get stuck when doing updates until you enter the code');
                                 steamGuardDetected = true;
                                 console.log('Enter your Steam Guard code:');
@@ -403,7 +403,7 @@ export class SteamCMD extends IService {
                 return true;
             } catch (e) {
                 const argsStr = args.map((x) => ((x === this.manager.config!.steamPassword) ? '******' : x)).join(' ');
-                if (e.status === 10 && retries > 1) {
+                if (e.status === 10 && retries > 0) {
                     // timeout && some retries left
                     retries--;
                     this.log.log(LogLevel.INFO, `Retrying "${argsStr}" because of timeout`);
@@ -798,7 +798,7 @@ export class SteamCMD extends IService {
             if (curBatch.length && (curBatchFileSize + Number(mod.file_size || 0)) >= maxDownloadSize) {
                 const curBatchIds = curBatch.map(/* istanbul ignore next */ (x) => x.publishedfileid);
                 this.log.log(LogLevel.INFO, `Batching mod update for ids: ${curBatchIds.join(', ')}, because the maximum download size per batch (${maxDownloadSize}) would be exceed with the next mod. Current download size: ${curBatchFileSize}`);
-                if (!await this.updateMod(curBatchIds)) {
+                if (!await this.updateMod(curBatchIds, { validate: opts?.validate, listener: opts?.listener })) {
                     return false;
                 }
                 curBatch = [];
@@ -830,7 +830,7 @@ export class SteamCMD extends IService {
         }
         // update the rest
         if (curBatch.length) {
-            if (!await this.updateMod(curBatch.map((x) => x.publishedfileid))) {
+            if (!await this.updateMod(curBatch.map((x) => x.publishedfileid), { validate: opts?.validate, listener: opts?.listener })) {
                 return false;
             }
         }
