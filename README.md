@@ -20,8 +20,17 @@ DataPro is an independently maintained fork of [DayZ Server Manager by mr-guard 
 
 The default branch retains the original application source while the R5 changes are being reviewed. The published binary was built from [the R5 release tag](https://github.com/EliHagage/dayz-server-manager/tree/datapro-r5-beta). See the [development branch](https://github.com/EliHagage/dayz-server-manager/tree/datapro/r5-release-prep) and [draft pull request](https://github.com/EliHagage/dayz-server-manager/pull/1) for ongoing work.
 
+## Support development
+
+[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/donate/?business=elibond%40hotmail.com&item_name=Support%20DataPro%20DayZ%20Server%20Manager)
+
+DataPro DayZ Server Manager is free and open source. If you find it useful and would like to support continued development, bug fixes and testing, voluntary donations are appreciated.
+
+[Donate with PayPal](https://www.paypal.com/donate/?business=elibond%40hotmail.com&item_name=Support%20DataPro%20DayZ%20Server%20Manager) or send your contribution to **elibond@hotmail.com** using [PayPal](https://www.paypal.com/). Donations are optional and are never required to download or use the software.
+
 ## Contents
 
+- [Support development](#support-development)
 - [What's new in R5](#whats-new-in-r5)
 - [Features](#features)
 - [Requirements](#requirements)
