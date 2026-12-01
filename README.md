@@ -2,7 +2,7 @@
 
 ## Support DataPro development
 
-This software is free and open source. Optional support: [PayPal.Me/LionOfIsrael880](https://www.paypal.me/LionOfIsrael880). Alternatively, use PayPal Send & Request to send to **elibond@hotmail.com**. Contributions are never required to use this software.
+This software is free and open source. Optional support: [PayPal.Me/LionOfIsrael880](https://www.paypal.com/paypalme/LionOfIsrael880?country.x=CA&locale.x=en_US). Alternatively, use PayPal Send & Request to send to **elibond@hotmail.com**. Contributions are never required to use this software.
 
 
 
