@@ -22,6 +22,8 @@ export class Monitor extends IStatefulService {
     public loopInterval = 500;
     private tickRunning = false;
     private lastTick = 0;
+    private shutdownDeadline = 0;
+    private pendingTick?: Promise<void>;
 
     public restartLock: boolean = false;
     private initialStart: boolean = true;
@@ -58,16 +60,9 @@ export class Monitor extends IStatefulService {
     private set internalServerState(state: ServerState) {
         if (this.$internalServerState === state) return;
 
-        // prevent intermediate state change
-        if (
-            state === ServerState.STARTED
-            && (
-                this.$internalServerState === ServerState.STOPPING
-            )
-        ) {
-            // TODO force resume after this occurs multiple times?
-            return;
-        }
+        // Preserve STOPPING only while a graceful shutdown is pending.
+        if (state === ServerState.STARTED && this.$internalServerState === ServerState.STOPPING
+            && Date.now() < this.shutdownDeadline) return;
 
         const previousState = this.$internalServerState;
         this.$internalServerState = state;
@@ -83,11 +78,23 @@ export class Monitor extends IStatefulService {
     }
 
     public async killServer(force?: boolean): Promise<boolean> {
-        if (this.internalServerState === ServerState.STARTING || this.serverState === ServerState.STARTED) {
+        const previous = this.internalServerState;
+        if (previous === ServerState.STARTING || previous === ServerState.STARTED) {
+            this.shutdownDeadline = Date.now() + 120000;
             this.internalServerState = ServerState.STOPPING;
         }
-
-        return this.serverStarter.killServer(force);
+        try {
+            const success = await this.serverStarter.killServer(force);
+            if (success === false) {
+                this.shutdownDeadline = 0;
+                if (this.internalServerState === ServerState.STOPPING) this.internalServerState = previous;
+            }
+            return success;
+        } catch (e) {
+            this.shutdownDeadline = 0;
+            if (this.internalServerState === ServerState.STOPPING) this.internalServerState = previous;
+            throw e;
+        }
     }
 
     public async start(): Promise<void> {
@@ -117,7 +124,7 @@ export class Monitor extends IStatefulService {
                             new Date().valueOf(),
                         );
                     };
-                    this.tick().then(cb, cb);
+                    this.pendingTick = this.tick().then(cb, cb);
                 }
             },
             this.loopInterval,
@@ -128,7 +135,8 @@ export class Monitor extends IStatefulService {
     public async stop(): Promise<void> {
         if (!this.timers.getTimer('tick')) return;
         this.timers.removeAllTimers();
-        this.eventBus.clear(InternalEventTypes.MONITOR_STATE_CHANGE);
+        // Other services own their listeners; retain them across config reloads.
+        await this.pendingTick;
         this.log.log(LogLevel.IMPORTANT, 'Stoping to watch server');
     }
 
@@ -169,8 +177,12 @@ export class Monitor extends IStatefulService {
                 needsRestart = false;
                 this.initialStart = false;
                 this.log.log(LogLevel.INFO, 'Server running...');
+                if (this.internalServerState === ServerState.STOPPING && Date.now() >= this.shutdownDeadline) {
+                    this.log.log(LogLevel.WARN, 'Graceful shutdown timed out; server remains running. No forced kill performed.');
+                }
                 this.internalServerState = ServerState.STARTED;
             } else {
+                this.shutdownDeadline = 0;
                 this.internalServerState = ServerState.STOPPED;
             }
 
