@@ -80,6 +80,20 @@ describe('Test class MissionFiles', () => {
 
     });
 
+    it('MissionFiles-resolves lower-case economy XML for read and write', async () => {
+        fs = memfs({
+            testserver: { mpmissions: { 'dayz.chernarusplus': { 'cfgeconomycore.xml': '<economycore/>' } } },
+        }, '/', injector);
+        manager.getServerPath.returns('/testserver');
+        manager.getServerCfg.resolves({ Missions: { DayZ: { template: 'dayz.chernarusplus' } } } as any);
+        const files = injector.resolve(MissionFiles);
+        expect(await files.readMissionFile('cfgEconomyCore.xml')).to.equal('<economycore/>');
+        await files.writeMissionFile('cfgEconomyCore.xml', '<economycore></economycore>');
+        const folder = '/testserver/mpmissions/dayz.chernarusplus';
+        expect(fs.readdirSync(folder)).to.deep.equal(['cfgeconomycore.xml']);
+        expect(String(fs.readFileSync(folder + '/cfgeconomycore.xml'))).to.equal('<economycore></economycore>');
+    });
+
     it('MissionFiles-readDir', async () => {
 
         fs = memfs(
