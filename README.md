@@ -1,6 +1,6 @@
 # DataPro DayZ Server Manager
 
-[![Public beta](https://img.shields.io/badge/Release-R5%20Public%20Beta-orange)](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta)
+[![Public beta](https://img.shields.io/badge/Release-R5.1%20Public%20Beta-orange)](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5.1-beta)
 [![Windows x64](https://img.shields.io/badge/Windows-x64-blue)](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta)
 [![Tests](https://img.shields.io/badge/R5%20tests-217%2F217%20passed-brightgreen)](https://github.com/EliHagage/dayz-server-manager/actions/runs/46682310622)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -12,9 +12,11 @@ DataPro is an independently maintained fork of [DayZ Server Manager by mr-guard 
 
 ## Download — Windows Public Beta
 
-**[Download the newest available DataPro beta from Releases](https://github.com/EliHagage/dayz-server-manager/releases)**
+**[Download R5.1 Public Beta for Windows x64 (ZIP)](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5.1-beta/server-manager-windows-candidate.zip)**
 
-R5.1 adds personal PayPal support buttons and will appear on the Releases page after its build and executable checks pass. The original [R5 Windows ZIP](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip) remains available for rollback.
+[R5.1 release notes](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5.1-beta) · [R5.1 SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5.1-beta/server-manager-windows-candidate.zip.sha256)
+
+R5.1 is now published after successful build and executable smoke checks. It adds personal PayPal support buttons, without experimental R6 game changes. The original [R5 Windows ZIP](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip) remains available for rollback.
 
 [Release notes and all downloads](https://github.com/EliHagage/dayz-server-manager/releases/tag/datapro-r5-beta) · [SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/server-manager-windows-candidate.zip.sha256) · [Beta feedback](https://github.com/EliHagage/dayz-server-manager/pull/1) · [Bug tracker and fix status](BUG_TRACKER.md)
 
