@@ -14,7 +14,6 @@ class SyberiaDatabaseCallback: RestCallback
 	override void OnSuccess(string data, int dataSize)
 	{
 		#ifdef DZSM_DEBUG
-		Print("DZSM Syberia ~ OnSuccess: " + data);
 		#endif
 
 		if (data.Length() > 0 && data.Get(0) == "[")
@@ -58,15 +57,13 @@ modded class Database
 	{
 		DZSMApiOptions apiOptions = GetDZSMApiOptions();
 		#ifdef DZSM_DEBUG
-		Print("DZSM Syberia ~ QuerySync: " + apiOptions.host + "/" + databaseName + "/query?key=" + apiOptions.key);
-		Print("DZSM Syberia ~ QuerySync: " + queryText);
+		Print("DZSM Syberia ~ QuerySync request");
 		#endif
 		
 		RestContext restContext = GetRestApi().GetRestContext(apiOptions.host);
 		restContext.SetHeader("text/plain");
 		string responseData = restContext.POST_now("/" + databaseName + "/query?key=" + apiOptions.key, queryText);
 		#ifdef DZSM_DEBUG
-		Print("DZSM Syberia ~ QuerySyncResponse: " + responseData);
 		#endif
 		if (responseData.Length() > 0 && responseData.Get(0) == "[")
 		{
@@ -89,8 +86,7 @@ modded class Database
 		restContext.SetHeader("text/plain");
 		
 		#ifdef DZSM_DEBUG
-		Print("DZSM Syberia ~ QueryAsync: " + apiOptions.host + "/" + databaseName + "/query?key=" + apiOptions.key);
-		Print("DZSM Syberia ~ QueryAsync: " + queryText);
+		Print("DZSM Syberia ~ QueryAsync request");
 		#endif
 		
 		restContext.POST(new SyberiaDatabaseCallback(callbackClass, callbackFnc, args), "/" + databaseName + "/query?key=" + apiOptions.key, queryText);
@@ -112,14 +108,12 @@ modded class Database
 		restContext.SetHeader("text/plain");
 
 		#ifdef DZSM_DEBUG
-		Print("DZSM Syberia ~ TransactionSync: " + apiOptions.host + "/" + databaseName + "/transaction?key=" + apiOptions.key);
-		Print("DZSM Syberia ~ TransactionSync: " + queryText);
+		Print("DZSM Syberia ~ TransactionSync request");
 		#endif
 
 		string responseData = restContext.POST_now("/" + databaseName + "/transaction?key=" + apiOptions.key, queryText);
 
 		#ifdef DZSM_DEBUG
-		Print("DZSM Syberia ~ TransactionSyncResponse: " + responseData);
 		#endif
 
 		if (responseData.Length() > 0 && responseData.Get(0) == "[")
@@ -148,8 +142,7 @@ modded class Database
 		restContext.SetHeader("text/plain");
 
 		#ifdef DZSM_DEBUG
-		Print("DZSM Syberia ~ TransactionAsync: " + apiOptions.host + "/" + databaseName + "/transaction?key=" + apiOptions.key);
-		Print("DZSM Syberia ~ TransactionAsync: " + queryText);
+		Print("DZSM Syberia ~ TransactionAsync request");
 		#endif
 
 		restContext.POST(new SyberiaDatabaseCallback(callbackClass, callbackFnc, args), "/" + databaseName + "/transaction?key=" + apiOptions.key, queryText);
