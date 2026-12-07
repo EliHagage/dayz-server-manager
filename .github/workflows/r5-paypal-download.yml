@@ -1,0 +1,31 @@
+name: Add verified PayPal build to R5 release
+on:
+  push:
+    branches: [maintenance/r5-paypal-download]
+    paths: ['.github/workflows/r5-paypal-download.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: EliHagage/dayz-server-manager
+    steps:
+      - name: Verify existing R5.1 release and add to R5 without replacing originals
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir candidate
+          cd candidate
+          gh release download datapro-r5.1-beta --pattern 'server-manager-windows-candidate.zip*'
+          sha256sum --check server-manager-windows-candidate.zip.sha256
+          mv server-manager-windows-candidate.zip dayz-server-manager-r5-paypal-r5.1-windows-x64.zip
+          sha256sum dayz-server-manager-r5-paypal-r5.1-windows-x64.zip > dayz-server-manager-r5-paypal-r5.1-windows-x64.zip.sha256
+          gh release upload datapro-r5-beta dayz-server-manager-r5-paypal-r5.1-windows-x64.zip dayz-server-manager-r5-paypal-r5.1-windows-x64.zip.sha256
+          gh release view datapro-r5-beta --json body --jq .body > old-notes.md
+          printf '%s\n\n' '## Recommended R5 download — with PayPal' '**[Download R5 with PayPal (verified R5.1 Windows x64 build)](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/dayz-server-manager-r5-paypal-r5.1-windows-x64.zip)**' '[SHA-256 checksum](https://github.com/EliHagage/dayz-server-manager/releases/download/datapro-r5-beta/dayz-server-manager-r5-paypal-r5.1-windows-x64.zip.sha256)' 'This is the identical verified R5.1 beta, based on R5 with voluntary PayPal support buttons. The original R5 ZIP and checksum are retained below for rollback. The source for the PayPal build is the datapro-r5.1-beta tag.' > notes.md
+          cat old-notes.md >> notes.md
+          gh release edit datapro-r5-beta --title 'DayZ Server Manager R5 (Public Beta)' --notes-file notes.md
+          gh release view datapro-r5-beta --json assets --jq '.assets[].name'
