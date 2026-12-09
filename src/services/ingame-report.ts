@@ -152,17 +152,10 @@ export class IngameReport extends IStatefulService {
             return [];
         }
 
-        const mods = [this.MOD_NAME];
-        if (
-            (
-                this.manager.getModIdList().includes(this.EXPANSION_VEHICLES_MOD_ID)
-                || this.manager.getModIdList().includes(this.EXPANSION_BUNDLE_MOD_ID)
-            )
-            && this.manager.config.ingameReportExpansionCompat === true
-        ) {
-            mods.push(this.MOD_NAME_EXPANSION);
+        if (this.manager.config.ingameReportExpansionCompat === true) {
+            this.log.log(LogLevel.WARN, 'Legacy Expansion reporting adapter disabled in R5.2; official Expansion mods remain enabled');
         }
-        return mods;
+        return [this.MOD_NAME];
     }
 
 }

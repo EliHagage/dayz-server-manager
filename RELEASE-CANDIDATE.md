@@ -1,3 +1,7 @@
+# R5.2 beta — Expansion startup hotfix
+
+The retired manager adapter @DayZServerManagerExpansion no longer loads through manager-generated mod lists. Its bundled PBO is an inert replacement. Official Expansion mods and base manager reporting are unchanged. Expansion-specific vehicle tracking is temporarily unavailable. Stop the manager and DayZ before updating, back up the executable and configuration, and test in a separate installation. Remove only @DayZServerManagerExpansion from external launch scripts. If a manually loaded old adapter folder remains, move it aside while the server is stopped. Do not remove official Expansion mods. Live DayZ acceptance remains pending.
+
 # DataPro DayZ Server Manager — release candidate
 
 This fork preserves the original MIT-licensed project by mr-guard and contributors. Original repository: https://github.com/mr-guard/dayz-server-manager

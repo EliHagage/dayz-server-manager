@@ -17,6 +17,7 @@ import { FSAPI, InjectionTokens } from '../util/apis';
 import { ServerDetector } from './server-detector';
 import { EventBus } from '../control/event-bus';
 import { InternalEventTypes } from '../types/events';
+import { removeLegacyExpansionArgs } from '../util/legacy-expansion';
 
 @singleton()
 @injectable()
@@ -226,7 +227,11 @@ export class ServerStarter extends IService {
         if (this.manager.config.serverLaunchParams?.length) {
             args.push(...this.manager.config.serverLaunchParams);
         }
-        return args;
+        const safeArgs = removeLegacyExpansionArgs(args);
+        if (safeArgs.length !== args.length || safeArgs.some((arg, index) => arg !== args[index])) {
+            this.log.log(LogLevel.WARN, 'Removed retired @DayZServerManagerExpansion adapter from launch arguments');
+        }
+        return safeArgs;
     }
 
     public async startServer(skipPrep?: boolean): Promise<boolean> {
