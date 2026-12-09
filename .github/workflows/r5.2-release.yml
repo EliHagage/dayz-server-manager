@@ -1,0 +1,165 @@
+name: R5.2 Expansion hotfix build and release
+on:
+  push:
+    branches: [maintenance/r5.2-expansion]
+  workflow_dispatch:
+concurrency:
+  group: r52-release-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '16.20.2'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          $env:npm_config_python = (Get-Command python).Source
+          npm ci
+      - name: Generate configuration
+        run: npm run generator
+      - name: Compile TypeScript
+        run: npm run build:tsc
+      - name: Run backend tests
+        timeout-minutes: 12
+        run: npx --no-install mocha --exit --reporter spec
+      - name: Install PBO packaging tool
+        uses: arma-actions/mikero-tools@latest
+      - name: Build application
+        run: npm run build
+      - name: Verify legacy Expansion PBO replaced
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'dist/mods/@DayZServerManagerExpansion/addons/scripts.pbo')) { throw 'Inert replacement PBO missing' }
+          $script = Get-Content 'watcher_mod/DayZServerManagerExpansion/Scripts/4_World/DayZServerManagerExpansion/Entities/ExpansionVehicleBase.c' -Raw
+          if ($script -match 'modded\s+class|class\s+ExpansionVehicleBase') { throw 'Legacy adapter still active' }
+          $cfg = Get-Content 'watcher_mod/DayZServerManagerExpansion/Scripts/config.cpp' -Raw
+          if ($cfg -match 'DayZExpansion_Vehicles_Scripts|worldScriptModule') { throw 'Legacy dependency still active' }
+      - name: Verify compiled PayPal support URL
+        shell: pwsh
+        run: |
+          $expected = 'https://www.paypal.com/paypalme/LionOfIsrael880?country.x=CA&locale.x=en_US'
+          $js = Get-ChildItem dist/ui -Recurse -File -Filter '*.js'
+          if (!($js | Select-String -SimpleMatch $expected -Quiet)) { throw 'Correct PayPal URL missing from compiled UI' }
+          Write-Host 'PASS: exact personal PayPal link found in compiled web UI'
+      - name: Package Windows executable
+        run: npm run pack:windows
+      - name: Verify package and archive candidate
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'build/dayz-server-manager.exe')) { throw 'Executable missing' }
+          if ((Get-Item 'build/dayz-server-manager.exe').Length -lt 1MB) { throw 'Executable is unexpectedly small' }
+          Copy-Item LICENSE build/LICENSE
+          Copy-Item RELEASE-CANDIDATE.md build/RELEASE-CANDIDATE.md
+          Compress-Archive -Path 'build/*' -DestinationPath 'server-manager-windows-candidate.zip'
+          $hash = (Get-FileHash 'server-manager-windows-candidate.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  server-manager-windows-candidate.zip" | Set-Content -Encoding ascii 'server-manager-windows-candidate.zip.sha256'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-candidate
+          path: |
+            server-manager-windows-candidate.zip
+            server-manager-windows-candidate.zip.sha256
+          if-no-files-found: error
+
+  smoke:
+    needs: windows
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-candidate
+          path: candidate
+      - name: Verify exact candidate and extract
+        shell: pwsh
+        run: |
+          $zip = Join-Path $PWD 'candidate/server-manager-windows-candidate.zip'
+          $checksum = Join-Path $PWD 'candidate/server-manager-windows-candidate.zip.sha256'
+          $expected = ((Get-Content $checksum -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'SHA256 mismatch' }
+          Expand-Archive $zip -DestinationPath packaged
+          $exe = Get-ChildItem packaged -Recurse -File -Filter dayz-server-manager.exe
+          if (@($exe).Count -ne 1) { throw 'Expected exactly one manager executable' }
+          "DZSM_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+          Write-Host 'Candidate ZIP checksum and executable layout verified'
+      - name: Run clean executable smoke tests
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'dzsm-smoke'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          function Run-Manager([string]$name, [string[]]$arguments) {
+            $options = @{
+              FilePath = $env:DZSM_EXE
+              WorkingDirectory = $root
+              PassThru = $true
+              RedirectStandardOutput = (Join-Path $root "$name.stdout.txt")
+              RedirectStandardError = (Join-Path $root "$name.stderr.txt")
+            }
+            if ($arguments.Count) { $options.ArgumentList = $arguments }
+            $p = Start-Process @options
+            if (!$p.WaitForExit(30000)) {
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              throw "$name timed out"
+            }
+            if ($p.ExitCode -ne 0) {
+              Get-Content (Join-Path $root "$name.stderr.txt") | Write-Host
+              throw "$name exited with code $($p.ExitCode)"
+            }
+          }
+          Run-Manager 'help' @('--help')
+          if (!(Select-String -Path (Join-Path $root 'help.stdout.txt') -SimpleMatch '--start-locked' -Quiet)) { throw 'Help output missing' }
+          if (Test-Path (Join-Path $root 'server-manager.json')) { throw 'Help unexpectedly created config' }
+          Run-Manager 'first-start' @('--skip-init', '--start-locked', '--skip-events')
+          $config = Join-Path $root 'server-manager.json'
+          if (!(Test-Path $config)) { throw 'Initial configuration missing' }
+          if ((Get-Item $config).Length -lt 100) { throw 'Configuration unexpectedly small' }
+          if (Get-ChildItem $root -Filter 'manager-*-dump-*.log') { throw 'Manager exception dump detected' }
+          Write-Host 'PASS: packaged executable launches, help works, initial configuration generated'
+          Remove-Item $root -Recurse -Force
+
+  publish:
+    needs: [windows, smoke]
+    if: github.ref == 'refs/heads/maintenance/r5.2-expansion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: EliHagage/dayz-server-manager
+      SOURCE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-candidate
+          path: candidate
+      - name: Publish verified R5.2 beta
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd candidate
+          sha256sum --check server-manager-windows-candidate.zip.sha256
+          if gh release view r5.2-beta >/dev/null 2>&1; then
+            echo 'Existing release retained; refusing to overwrite'
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          ## R5.2 beta — Expansion startup hotfix (Windows x64)
+          Addresses the reported Unknown type ExpansionVehicleBase error by retiring the legacy manager adapter. The bundled replacement PBO is inert, and manager-generated mod lists omit the retired adapter even when old configuration opts in.
+          Official Expansion mods and base manager reporting remain unchanged. Expansion-specific vehicle reporting is temporarily unavailable; this is a startup hotfix, not a full Expansion API repair.
+          PayPal support buttons remain included. Original R5/R5.1 releases remain available for rollback.
+          Stop DayZ and the manager, back up executable/config/game data, and test in a separate installation. Remove only @DayZServerManagerExpansion from external launch scripts; move any old manually loaded manager adapter folder aside while stopped. Do not remove official Expansion mods.
+          Windows build, backend tests, checksum and executable smoke tests passed before publication. Live DayZ compilation, SteamCMD, Workshop, and Linux acceptance remain unverified. Unsigned beta uses legacy Node 16; do not expose directly to the internet.
+          EOF
+          printf '\nCI: https://github.com/%s/actions/runs/%s\n' "$GH_REPO" "$GITHUB_RUN_ID" >> notes.md
+          gh release create r5.2-beta server-manager-windows-candidate.zip server-manager-windows-candidate.zip.sha256 --target "$SOURCE_SHA" --title 'DayZ Server Manager R5.2 Beta — Expansion hotfix' --notes-file notes.md --prerelease

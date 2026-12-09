@@ -1141,11 +1141,9 @@ export class Config {
     public ingameReportEnabled: boolean = true;
 
     /**
-     * Enable ingame report expansion compatibility
-     *
-     * Can be disabled if no additional mods should be installed or the mod breaks.
+     * Deprecated: legacy manager Expansion adapter disabled in R5.2.
+     * Retained for old configs; official Expansion mods are unaffected.
      */
-    // Opt in only after verifying the installed Expansion version.
     public ingameReportExpansionCompat: boolean = false;
 
     /**

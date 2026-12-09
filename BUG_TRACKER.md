@@ -40,7 +40,7 @@ Nine upstream reports, grouped into eight problem areas. Priority is a prelimina
 
 ## New beta reports
 
-No new tester report is recorded in this initial tracker. This is not proof that there are no other bugs or reports. New reports will be added once reviewed.
+[frankkovac, December 9](https://github.com/EliHagage/dayz-server-manager/pull/1#issuecomment-7542814564): R5.1 still produces the unknown ExpansionVehicleBase World compile error. R5.2 candidate retires the legacy adapter, replaces its packaged PBO with an inert stub and filters legacy references from manager launch lists. Official Expansion mods remain enabled; Expansion-specific vehicle tracking is temporarily unavailable. Awaiting live tester confirmation.
 
 Include: manager release, OS/build, DayZ version, installed mods, expected and observed behavior, steps to reproduce, and sanitized logs. Remove passwords, tokens, authentication codes and private configuration details.
 
